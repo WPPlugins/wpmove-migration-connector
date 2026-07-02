@@ -1,0 +1,279 @@
+<?php
+/**
+ * Admin UI for the free connector: the WPMove Migration Connector page and its
+ * two AJAX handlers (export, import).
+ *
+ * This free build does file export/import only. Direct site-to-site migration
+ * (pull/push, media) lives in the separate premium add-on; here those modes are
+ * shown locked and open an upsell popin pointing to wpmove.app.
+ *
+ * Both handlers require manage_options and a nonce.
+ *
+ * @package WPMoveConnector
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class WPMVC_Admin {
+
+	private string $hook = '';
+
+	public function __construct() {
+		add_action( 'admin_menu', array( $this, 'register_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+
+		add_action( 'wp_ajax_wpmvc_export', array( $this, 'ajax_export' ) );
+		add_action( 'wp_ajax_wpmvc_import', array( $this, 'ajax_import' ) );
+	}
+
+	public function register_menu(): void {
+		$this->hook = add_menu_page(
+			__( 'WPMove Migration Connector', 'wpmove-migration-connector' ),
+			__( 'WPMove Migration Connector', 'wpmove-migration-connector' ),
+			'manage_options',
+			'wpmove-migration-connector',
+			array( $this, 'render_page' ),
+			'dashicons-migrate',
+			71
+		);
+	}
+
+	public function enqueue_assets( string $hook ): void {
+		if ( $hook !== $this->hook ) {
+			return;
+		}
+		wp_enqueue_style( 'wpmvc-admin', WPMVC_URL . 'assets/css/wpmvc-admin.css', array(), WPMVC_VERSION );
+		wp_enqueue_script( 'wpmvc-admin', WPMVC_URL . 'assets/js/wpmvc-admin.js', array( 'jquery' ), WPMVC_VERSION, true );
+		wp_localize_script(
+			'wpmvc-admin',
+			'WPMVCAdmin',
+			array(
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce'    => wp_create_nonce( 'wpmvc_nonce' ),
+				'i18n'     => array(
+					'exporting'   => __( 'Exporting…', 'wpmove-migration-connector' ),
+					'export'      => __( 'Export to file', 'wpmove-migration-connector' ),
+					'importing'   => __( 'Importing…', 'wpmove-migration-connector' ),
+					'import'      => __( 'Import file', 'wpmove-migration-connector' ),
+					'pick_file'   => __( 'Please choose an export file (.json) first.', 'wpmove-migration-connector' ),
+					/* translators: %d: number of items written. */
+					'export_done' => __( 'Exported %d item(s) to a file.', 'wpmove-migration-connector' ),
+					/* translators: 1: created count, 2: skipped count, 3: error count. */
+					'import_done' => __( 'Import complete — %1$d added, %2$d skipped, %3$d error(s).', 'wpmove-migration-connector' ),
+				),
+			)
+		);
+	}
+
+	public function render_page(): void {
+		$upgrade_url = wpmvc_upgrade_url();
+		?>
+		<div class="wrap wpmvc-wrap">
+			<div class="wpmvc-head">
+				<span class="wpmvc-head__logo" aria-hidden="true">
+					<svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M4 12h13M12 6l6 6-6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+				</span>
+				<div class="wpmvc-head__text">
+					<h1><?php esc_html_e( 'WPMove Migration Connector', 'wpmove-migration-connector' ); ?></h1>
+					<p><?php esc_html_e( 'Export this site&#8217;s posts, pages and custom post types to a portable file, or import one exported elsewhere.', 'wpmove-migration-connector' ); ?></p>
+				</div>
+			</div>
+
+			<div id="wpmvc-config">
+				<div class="wpmvc-card">
+					<h2><span class="wpmvc-step">1</span><?php esc_html_e( 'What do you want to do?', 'wpmove-migration-connector' ); ?></h2>
+
+					<div class="wpmvc-modes-group">
+						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Free — works offline, no account needed', 'wpmove-migration-connector' ); ?></span>
+						<div class="wpmvc-modes">
+							<label class="wpmvc-mode">
+								<input type="radio" name="wpmvc_mode" value="export" checked>
+								<span class="wpmvc-mode__body">
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'Export to a file', 'wpmove-migration-connector' ); ?></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Save this site&#8217;s posts, pages and custom post types to a portable file you can import elsewhere.', 'wpmove-migration-connector' ); ?></span>
+								</span>
+							</label>
+							<label class="wpmvc-mode">
+								<input type="radio" name="wpmvc_mode" value="import">
+								<span class="wpmvc-mode__body">
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'Import from a file', 'wpmove-migration-connector' ); ?></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Add posts, pages and custom post types from a file exported by this plugin. Items are added, never overwritten.', 'wpmove-migration-connector' ); ?></span>
+								</span>
+							</label>
+						</div>
+					</div>
+
+					<div class="wpmvc-modes-group wpmvc-modes-group--premium">
+						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Premium — migrate directly between two live sites', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true">🔒</span></span>
+						<div class="wpmvc-modes">
+							<button type="button" class="wpmvc-mode wpmvc-mode--locked wpmvc-upsell-trigger">
+								<span class="wpmvc-mode__body">
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'Pull into this site', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true">🔒</span></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Pull content from a remote source site into this one, media included.', 'wpmove-migration-connector' ); ?></span>
+								</span>
+							</button>
+							<button type="button" class="wpmvc-mode wpmvc-mode--locked wpmvc-upsell-trigger">
+								<span class="wpmvc-mode__body">
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'Push to a remote site', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true">🔒</span></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Push this site&#8217;s content to a remote target site, media included.', 'wpmove-migration-connector' ); ?></span>
+								</span>
+							</button>
+						</div>
+						<p class="wpmvc-hint">
+							<?php esc_html_e( 'Direct site-to-site migration with media is a premium feature.', 'wpmove-migration-connector' ); ?>
+							<a href="#" class="wpmvc-upsell-trigger"><?php esc_html_e( 'See what Premium adds →', 'wpmove-migration-connector' ); ?></a>
+						</p>
+					</div>
+				</div>
+
+				<div class="wpmvc-card wpmvc-hidden" data-modes="export" id="wpmvc-card-export">
+					<h2><?php esc_html_e( 'Export options', 'wpmove-migration-connector' ); ?></h2>
+					<div class="wpmvc-row">
+						<div class="wpmvc-field">
+							<span class="wpmvc-label"><?php esc_html_e( 'Post types', 'wpmove-migration-connector' ); ?></span>
+							<?php foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $pt ) : ?>
+							<label class="wpmvc-check"><input type="checkbox" class="wpmvc-exp-ptype" value="<?php echo esc_attr( $pt->name ); ?>"<?php checked( 'post', $pt->name ); ?>> <?php echo esc_html( $pt->label ); ?></label>
+							<?php endforeach; ?>
+						</div>
+						<div class="wpmvc-field">
+							<label class="wpmvc-label" for="wpmvc_exp_status"><?php esc_html_e( 'Status', 'wpmove-migration-connector' ); ?></label>
+							<select id="wpmvc_exp_status" class="wpmvc-input">
+								<option value="any"><?php esc_html_e( 'Any', 'wpmove-migration-connector' ); ?></option>
+								<option value="publish" selected><?php esc_html_e( 'Published only', 'wpmove-migration-connector' ); ?></option>
+								<option value="draft"><?php esc_html_e( 'Drafts only', 'wpmove-migration-connector' ); ?></option>
+							</select>
+						</div>
+					</div>
+					<div class="wpmvc-field">
+						<span class="wpmvc-label"><?php esc_html_e( 'Options', 'wpmove-migration-connector' ); ?></span>
+						<label class="wpmvc-check">
+							<input type="checkbox" id="wpmvc_exp_taxonomies" checked>
+							<?php esc_html_e( 'Include full taxonomy structure (all terms with hierarchy and descriptions)', 'wpmove-migration-connector' ); ?>
+						</label>
+					</div>
+					<p class="wpmvc-hint"><?php esc_html_e( 'Media files are not included in the file export. Use a wpmove.app account to migrate media between live sites.', 'wpmove-migration-connector' ); ?></p>
+					<button type="button" class="wpmvc-btn wpmvc-btn--primary wpmvc-btn--lg" id="wpmvc-export"><?php esc_html_e( 'Export to file', 'wpmove-migration-connector' ); ?></button>
+				</div>
+
+				<div class="wpmvc-card wpmvc-hidden" data-modes="import" id="wpmvc-card-import">
+					<h2><?php esc_html_e( 'Import from file', 'wpmove-migration-connector' ); ?></h2>
+					<div class="wpmvc-field">
+						<label class="wpmvc-label" for="wpmvc_import_file"><?php esc_html_e( 'Export file (.json)', 'wpmove-migration-connector' ); ?></label>
+						<input type="file" id="wpmvc_import_file" class="wpmvc-file" accept=".json,application/json">
+					</div>
+					<div class="wpmvc-field">
+						<span class="wpmvc-label"><?php esc_html_e( 'Import these types', 'wpmove-migration-connector' ); ?></span>
+						<?php foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $pt ) : ?>
+						<label class="wpmvc-check"><input type="checkbox" class="wpmvc-imp-ptype" value="<?php echo esc_attr( $pt->name ); ?>" checked> <?php echo esc_html( $pt->label ); ?></label>
+						<?php endforeach; ?>
+					</div>
+					<p class="wpmvc-hint"><?php esc_html_e( 'Items are added as new posts — nothing on this site is overwritten or deleted. If the export included the taxonomy structure, all terms are recreated before posts are imported.', 'wpmove-migration-connector' ); ?></p>
+					<button type="button" class="wpmvc-btn wpmvc-btn--primary wpmvc-btn--lg" id="wpmvc-import"><?php esc_html_e( 'Import file', 'wpmove-migration-connector' ); ?></button>
+				</div>
+
+				<div class="wpmvc-log-free wpmvc-hidden" id="wpmvc-free-log" aria-live="polite"></div>
+			</div>
+
+			<div id="wpmvc-msg" class="wpmvc-msg wpmvc-hidden"><p></p></div>
+
+			<div id="wpmvc-upsell-modal" class="wpmvc-modal-overlay wpmvc-hidden" role="dialog" aria-modal="true" aria-labelledby="wpmvc-upsell-title">
+				<div class="wpmvc-modal wpmvc-upsell">
+					<button type="button" class="wpmvc-modal__close" id="wpmvc-upsell-close" aria-label="<?php esc_attr_e( 'Close', 'wpmove-migration-connector' ); ?>">
+						<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+					</button>
+					<h3 id="wpmvc-upsell-title"><?php esc_html_e( 'Unlock direct site-to-site migration', 'wpmove-migration-connector' ); ?></h3>
+					<p class="wpmvc-upsell__lead"><?php esc_html_e( 'WPMove Migration Connector Premium migrates content straight between two live WordPress sites — no file to move around, media included.', 'wpmove-migration-connector' ); ?></p>
+					<ul class="wpmvc-upsell__list">
+						<li><?php esc_html_e( 'Pull or push directly between two running sites over their REST APIs.', 'wpmove-migration-connector' ); ?></li>
+						<li><?php esc_html_e( 'Migrate media too — featured images and inline files.', 'wpmove-migration-connector' ); ?></li>
+						<li><?php esc_html_e( 'Works even when one site can&#8217;t be reached from the internet (localhost, firewall).', 'wpmove-migration-connector' ); ?></li>
+						<li><?php esc_html_e( 'Pick specific posts to migrate — no duplicate posts, existing content is updated.', 'wpmove-migration-connector' ); ?></li>
+					</ul>
+					<div class="wpmvc-upsell__cta">
+						<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener" class="wpmvc-btn wpmvc-btn--primary wpmvc-btn--lg"><?php esc_html_e( 'See Premium plans', 'wpmove-migration-connector' ); ?></a>
+					</div>
+				</div>
+			</div>
+		</div>
+		<?php
+	}
+
+	/* AJAX handlers */
+
+	/**
+	 * Free, offline export: serialise the selected post types to a JSON payload
+	 * the browser turns into a downloadable file. No API key, no external call.
+	 */
+	public function ajax_export(): void {
+		$this->guard();
+		$types              = $this->post_types();
+		$status             = sanitize_key( $this->post( 'post_status' ) ?: 'any' );
+		$include_taxonomies = ! empty( $_POST['include_taxonomies'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		$payload            = WPMVC_Portable::export( $types, $status, $include_taxonomies );
+
+		$host     = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'site';
+		$filename = 'wpmove-export-' . sanitize_file_name( (string) $host ) . '-' . gmdate( 'Ymd-His' ) . '.json';
+
+		wp_send_json_success(
+			array(
+				'filename' => $filename,
+				'count'    => (int) $payload['count'],
+				'payload'  => $payload,
+			)
+		);
+	}
+
+	/**
+	 * Free, offline import: read an uploaded connector export file and append its
+	 * items as new posts. No API key, no external call.
+	 */
+	public function ajax_import(): void {
+		$this->guard();
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		if ( empty( $_FILES['file']['tmp_name'] ) || ! is_uploaded_file( sanitize_text_field( wp_unslash( $_FILES['file']['tmp_name'] ) ) ) ) {
+			wp_send_json_error( array( 'message' => __( 'No file was uploaded.', 'wpmove-migration-connector' ) ) );
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		$tmp = sanitize_text_field( wp_unslash( $_FILES['file']['tmp_name'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		$size = isset( $_FILES['file']['size'] ) ? (int) $_FILES['file']['size'] : 0;
+		if ( $size <= 0 || $size > 32 * MB_IN_BYTES ) {
+			wp_send_json_error( array( 'message' => __( 'The file is empty or too large (32 MB max).', 'wpmove-migration-connector' ) ) );
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a freshly uploaded temp file, not a remote/WP-managed path.
+		$raw  = file_get_contents( $tmp );
+		$data = is_string( $raw ) ? json_decode( $raw, true ) : null;
+		if ( ! is_array( $data ) || ( $data['format'] ?? '' ) !== WPMVC_Portable::FORMAT ) {
+			wp_send_json_error( array( 'message' => __( 'This is not a valid WPMove Migration Connector export file.', 'wpmove-migration-connector' ) ) );
+		}
+
+		$result = WPMVC_Portable::import( $data, $this->post_types() );
+		if ( empty( $result['ok'] ) ) {
+			wp_send_json_error( array( 'message' => $result['message'] ?? __( 'Import failed.', 'wpmove-migration-connector' ) ) );
+		}
+		wp_send_json_success( $result );
+	}
+
+	/* Helpers */
+
+	private function guard(): void {
+		check_ajax_referer( 'wpmvc_nonce', 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Forbidden.', 'wpmove-migration-connector' ) ) );
+		}
+	}
+
+	private function post( string $key ): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		return isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
+	}
+
+	private function post_types(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in guard(); values sanitized via sanitize_key below.
+		$raw   = isset( $_POST['post_types'] ) && is_array( $_POST['post_types'] ) ? wp_unslash( $_POST['post_types'] ) : array();
+		$types = array_filter( array_map( 'sanitize_key', $raw ) );
+		return $types ?: array( 'post' );
+	}
+}
