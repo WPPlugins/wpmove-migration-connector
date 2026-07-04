@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.0.4
+Stable tag: 2.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,12 @@ This plugin contacts no external services. Export and import run entirely on you
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.0.5 =
+* Improvement: unchecking every content type is no longer possible — at least one is always kept selected, and the server now rejects an empty selection instead of silently defaulting to Posts.
+* Improvement: choosing a file to import now shows a quick preview (source site, export date, item count) before you import, with a clear message if the file isn't a recognized export.
+* Improvement: items skipped during import (a type you didn't select) now appear individually in the import log, not just in the summary count.
+* Smaller plugin download — removed unused CSS left over from a shared codebase with the Premium add-on.
 
 = 2.0.4 =
 * Fix: "Media" is no longer offered as a selectable content type in file export/import. This plugin never transfers the underlying file (media migration between live sites is a premium feature), so selecting it previously created a broken media entry with no file attached on import.

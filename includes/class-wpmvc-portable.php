@@ -241,6 +241,10 @@ class WPMVC_Portable {
 			}
 			if ( ! in_array( $type, $allowed, true ) ) {
 				++$skipped;
+				$log[] = array(
+					'status' => 'skipped',
+					'title'  => (string) ( $item['title'] ?? '' ),
+				);
 				continue;
 			}
 

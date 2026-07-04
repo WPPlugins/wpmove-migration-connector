@@ -51,15 +51,19 @@ class WPMVC_Admin {
 				'ajax_url' => admin_url( 'admin-ajax.php' ),
 				'nonce'    => wp_create_nonce( 'wpmvc_nonce' ),
 				'i18n'     => array(
-					'exporting'   => __( 'Exporting…', 'wpmove-migration-connector' ),
-					'export'      => __( 'Export to file', 'wpmove-migration-connector' ),
-					'importing'   => __( 'Importing…', 'wpmove-migration-connector' ),
-					'import'      => __( 'Import file', 'wpmove-migration-connector' ),
-					'pick_file'   => __( 'Please choose an export file (.json) first.', 'wpmove-migration-connector' ),
+					'exporting'              => __( 'Exporting…', 'wpmove-migration-connector' ),
+					'export'                 => __( 'Export to file', 'wpmove-migration-connector' ),
+					'importing'              => __( 'Importing…', 'wpmove-migration-connector' ),
+					'import'                 => __( 'Import file', 'wpmove-migration-connector' ),
+					'pick_file'              => __( 'Please choose an export file (.json) first.', 'wpmove-migration-connector' ),
 					/* translators: %d: number of items written. */
-					'export_done' => __( 'Exported %d item(s) to a file.', 'wpmove-migration-connector' ),
+					'export_done'            => __( 'Exported %d item(s) to a file.', 'wpmove-migration-connector' ),
 					/* translators: 1: created count, 2: skipped count, 3: error count. */
-					'import_done' => __( 'Import complete — %1$d added, %2$d skipped, %3$d error(s).', 'wpmove-migration-connector' ),
+					'import_done'            => __( 'Import complete — %1$d added, %2$d skipped, %3$d error(s).', 'wpmove-migration-connector' ),
+					'import_preview_from'    => __( 'Exported from', 'wpmove-migration-connector' ),
+					'import_preview_on'      => __( 'on', 'wpmove-migration-connector' ),
+					'import_preview_items'   => __( 'item(s)', 'wpmove-migration-connector' ),
+					'import_preview_invalid' => __( "This doesn't look like a WPMove Migration Connector export file.", 'wpmove-migration-connector' ),
 				),
 			)
 		);
@@ -160,6 +164,7 @@ class WPMVC_Admin {
 					<div class="wpmvc-field">
 						<label class="wpmvc-label" for="wpmvc_import_file"><?php esc_html_e( 'Export file (.json)', 'wpmove-migration-connector' ); ?></label>
 						<input type="file" id="wpmvc_import_file" class="wpmvc-file" accept=".json,application/json">
+						<p class="wpmvc-key-info wpmvc-hidden" id="wpmvc-import-preview"></p>
 					</div>
 					<div class="wpmvc-field">
 						<span class="wpmvc-label"><?php esc_html_e( 'Import these types', 'wpmove-migration-connector' ); ?></span>
@@ -287,10 +292,19 @@ class WPMVC_Admin {
 		return isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
 	}
 
+	/**
+	 * The JS already prevents unchecking every post type box, but a request
+	 * that bypasses the UI (or a bug) could still submit an empty list — fail
+	 * loudly here instead of silently defaulting to 'post', which used to hide
+	 * the fact that nothing meaningful had actually been selected.
+	 */
 	private function post_types(): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in guard(); values sanitized via sanitize_key below.
 		$raw   = isset( $_POST['post_types'] ) && is_array( $_POST['post_types'] ) ? wp_unslash( $_POST['post_types'] ) : array();
 		$types = array_filter( array_map( 'sanitize_key', $raw ) );
-		return $types ?: array( 'post' );
+		if ( empty( $types ) ) {
+			wp_send_json_error( array( 'message' => __( 'Select at least one post type.', 'wpmove-migration-connector' ) ) );
+		}
+		return $types;
 	}
 }

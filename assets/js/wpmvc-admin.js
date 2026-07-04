@@ -73,6 +73,20 @@
 		setTimeout( function () { URL.revokeObjectURL( url ); }, 1000 );
 	}
 
+	/* Never allow unchecking the very last checked post type within a group —
+	 * the export/import list sent to the server must always have at least one
+	 * entry (the server used to silently fall back to 'post' otherwise, hiding
+	 * the fact that nothing meaningful had actually been selected). */
+	function guardLastPostType( selector ) {
+		$( document ).on( 'change', selector, function () {
+			if ( ! $( this ).is( ':checked' ) && ! $( selector + ':checked' ).length ) {
+				$( this ).prop( 'checked', true );
+			}
+		} );
+	}
+	guardLastPostType( '.wpmvc-exp-ptype' );
+	guardLastPostType( '.wpmvc-imp-ptype' );
+
 	$( '#wpmvc-export' ).on( 'click', function () {
 		hideMsg();
 		var $btn = $( this );
@@ -90,6 +104,37 @@
 			download( resp.data.filename, resp.data.payload );
 			msg( 'success', fmt( i18n.export_done, resp.data.count ) );
 		} );
+	} );
+
+	/* Preview the export's own metadata (site, date, item count) as soon as a
+	 * file is chosen, read entirely client-side — so the user isn't importing
+	 * blind and can confirm this is the file they meant before committing. */
+	$( '#wpmvc_import_file' ).on( 'change', function () {
+		var $preview = $( '#wpmvc-import-preview' );
+		var file     = this.files[ 0 ];
+		if ( ! file ) {
+			$preview.addClass( 'wpmvc-hidden' ).removeClass( 'wpmvc-key-info--error' ).text( '' );
+			return;
+		}
+		var reader = new FileReader();
+		reader.onload = function ( e ) {
+			var data = null;
+			try {
+				data = JSON.parse( e.target.result );
+			} catch ( err ) {
+				data = null;
+			}
+			if ( ! data || 'wpmove-migration-connector-export' !== data.format ) {
+				$preview.removeClass( 'wpmvc-hidden' ).addClass( 'wpmvc-key-info--error' ).text( i18n.import_preview_invalid );
+				return;
+			}
+			var when = data.generated_at ? new Date( data.generated_at ).toLocaleString() : '';
+			var text = i18n.import_preview_from + ' ' + ( data.site_name || data.source_url || '?' )
+				+ ( when ? ' ' + i18n.import_preview_on + ' ' + when : '' )
+				+ ' — ' + ( data.count || 0 ) + ' ' + i18n.import_preview_items;
+			$preview.removeClass( 'wpmvc-hidden wpmvc-key-info--error' ).text( text );
+		};
+		reader.readAsText( file );
 	} );
 
 	/* ── Free: import from an uploaded file ── */
@@ -125,8 +170,8 @@
 				return;
 			}
 			var $flog  = $( '#wpmvc-free-log' ).empty().removeClass( 'wpmvc-hidden' );
-			var ficons = { migrated: '✓', error: '✗' };
-			var fmap   = { migrated: 'success', error: 'error' };
+			var ficons = { migrated: '✓', error: '✗', skipped: '·' };
+			var fmap   = { migrated: 'success', error: 'error', skipped: 'skip' };
 			( resp.data.log || [] ).forEach( function ( e ) {
 				var txt = ( ficons[ e.status ] || '·' ) + ' ' + escHtml( e.title || '' );
 				if ( 'error' === e.status && e.message ) {

@@ -239,3 +239,23 @@ msgstr ""
 #: includes/class-wpmvc-portable.php:216
 msgid "The file does not contain any items to import."
 msgstr ""
+
+#: includes/class-wpmvc-admin.php:63
+msgid "Exported from"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:64
+msgid "on"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:65
+msgid "item(s)"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:66
+msgid "This doesn't look like a WPMove Migration Connector export file."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:306
+msgid "Select at least one post type."
+msgstr ""
