@@ -131,7 +131,7 @@ class WPMVC_Admin {
 					<div class="wpmvc-row">
 						<div class="wpmvc-field">
 							<span class="wpmvc-label"><?php esc_html_e( 'Post types', 'wpmove-migration-connector' ); ?></span>
-							<?php foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $pt ) : ?>
+							<?php foreach ( $this->file_mode_post_types() as $pt ) : ?>
 							<label class="wpmvc-check"><input type="checkbox" class="wpmvc-exp-ptype" value="<?php echo esc_attr( $pt->name ); ?>"<?php checked( 'post', $pt->name ); ?>> <?php echo esc_html( $pt->label ); ?></label>
 							<?php endforeach; ?>
 						</div>
@@ -163,7 +163,7 @@ class WPMVC_Admin {
 					</div>
 					<div class="wpmvc-field">
 						<span class="wpmvc-label"><?php esc_html_e( 'Import these types', 'wpmove-migration-connector' ); ?></span>
-						<?php foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $pt ) : ?>
+						<?php foreach ( $this->file_mode_post_types() as $pt ) : ?>
 						<label class="wpmvc-check"><input type="checkbox" class="wpmvc-imp-ptype" value="<?php echo esc_attr( $pt->name ); ?>" checked> <?php echo esc_html( $pt->label ); ?></label>
 						<?php endforeach; ?>
 					</div>
@@ -257,6 +257,23 @@ class WPMVC_Admin {
 	}
 
 	/* Helpers */
+
+	/**
+	 * Public post types selectable in the file export/import UI. Excludes
+	 * 'attachment' — this plugin only moves post content/meta/terms, never the
+	 * underlying file, so offering "Media" here would let a user export/import
+	 * media items with no file attached (see WPMVC_Portable::sanitize_types()).
+	 *
+	 * @return WP_Post_Type[]
+	 */
+	private function file_mode_post_types(): array {
+		return array_filter(
+			get_post_types( array( 'public' => true ), 'objects' ),
+			static function ( $pt ) {
+				return 'attachment' !== $pt->name;
+			}
+		);
+	}
 
 	private function guard(): void {
 		check_ajax_referer( 'wpmvc_nonce', 'nonce' );

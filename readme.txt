@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.0.3
+Stable tag: 2.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,9 @@ This plugin contacts no external services. Export and import run entirely on you
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.0.4 =
+* Fix: "Media" is no longer offered as a selectable content type in file export/import. This plugin never transfers the underlying file (media migration between live sites is a premium feature), so selecting it previously created a broken media entry with no file attached on import.
 
 = 2.0.3 =
 * Fix: Lite plugin now activates correctly when the Premium add-on is installed but deactivated on the same site.

@@ -439,6 +439,10 @@ class WPMVC_Portable {
 	/**
 	 * Keep only existing, importable post types; fall back to 'post'.
 	 *
+	 * 'attachment' is always excluded: this class only ever moves post
+	 * content/meta/terms, never the underlying file, so exporting or importing
+	 * it as a "post type" would create a media item with no file attached.
+	 *
 	 * @param string[] $types Raw type list.
 	 * @return string[]
 	 */
@@ -446,7 +450,7 @@ class WPMVC_Portable {
 		$clean = array();
 		foreach ( $types as $type ) {
 			$type = sanitize_key( (string) $type );
-			if ( '' !== $type && post_type_exists( $type ) ) {
+			if ( '' !== $type && 'attachment' !== $type && post_type_exists( $type ) ) {
 				$clean[] = $type;
 			}
 		}
