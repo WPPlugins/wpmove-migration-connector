@@ -4,11 +4,11 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.0.5
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Export your posts, pages and custom post types to a portable file and import them into another WordPress site. Free, offline, no account required.
+Export your posts, pages and custom post types to a portable file and import them into another WordPress site, or receive a direct migration. Free, no account.
 
 == Description ==
 
@@ -17,7 +17,11 @@ WPMove Migration Connector exports the posts, pages and custom post types of a W
 * **Export** the posts, pages and custom post types of this site to a portable file you download.
 * **Import** a previously exported file into another WordPress site. Imported items are **added as new posts** — nothing existing is overwritten or deleted.
 
-Text, public custom fields and taxonomy terms (categories, tags and custom taxonomies) travel with each post. An optional export setting preserves the full taxonomy structure — all terms with their descriptions and parent-child hierarchy — so the target site is ready before posts are imported. The plugin is fully functional on its own, with no account and no network access.
+* **Receive a direct migration.** Another WordPress site you control can send content to this site, or read content from it, without any file changing hands.
+
+Text, public custom fields and taxonomy terms (categories, tags and custom taxonomies) travel with each post. An optional export setting preserves the full taxonomy structure — all terms with their descriptions and parent-child hierarchy — so the target site is ready before posts are imported. The plugin is fully functional on its own, with no account required.
+
+When it receives a direct migration, this plugin also accepts the custom fields that the REST API normally leaves behind — Elementor layouts, ACF fields, SEO metadata — which are otherwise lost in transfer. The other site does the work; this one only answers, and only to requests carrying a valid WordPress application password for an account allowed to edit the content concerned.
 
 = Need to migrate directly between two live sites, with media? =
 
@@ -57,11 +61,19 @@ That is what the premium add-on, WPMove Migration Connector Premium, does. It is
 
 = Is anything sent over the internet? =
 
-No. This free plugin reads and writes only on the site where it runs. The file you export stays on your computer until you import it elsewhere yourself.
+This plugin never starts a connection of its own: it contacts no external service, and the file you export stays on your computer until you import it elsewhere yourself.
+
+It does answer one kind of incoming request. Since version 2.1.0 it exposes a migration endpoint so that another WordPress site you control can send content to this site or read content from it. Requests without a valid application password are refused.
+
+= Who can use the migration endpoint? =
+
+Only someone holding a WordPress application password for an account on this site that is allowed to edit the content concerned. Application passwords are created by you, from your own user profile, and can be revoked there at any time. Unauthenticated requests get a 401, and an account without editing rights gets a 403 — nothing is readable or writable by the public.
 
 == External services ==
 
-This plugin contacts no external services. Export and import run entirely on your own server; no data leaves your site.
+This plugin contacts no external services. It never sends your data anywhere on its own, and requires no account.
+
+It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that another WordPress site you control can migrate content to or from this one. Any such traffic happens only between your own sites, at your initiative, and only with a valid application password.
 
 == Screenshots ==
 
@@ -69,6 +81,9 @@ This plugin contacts no external services. Export and import run entirely on you
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.0 =
+* New: this plugin can now receive a direct migration from another WordPress site you control — content is sent straight from one site to the other, with no file to download and re-upload. Crucially, the custom fields that the REST API normally drops (Elementor layouts, ACF fields, SEO metadata) now travel too, so a page arrives laid out the way it left. The other site drives the migration; this one answers, and only to requests carrying a valid application password from an account allowed to edit the content. This plugin still contacts no external service on its own.
 
 = 2.0.5 =
 * Improvement: unchecking every content type is no longer possible — at least one is always kept selected, and the server now rejects an empty selection instead of silently defaulting to Posts.
@@ -103,6 +118,9 @@ This plugin contacts no external services. Export and import run entirely on you
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+This plugin now answers an authenticated endpoint so another WordPress site you control can migrate content to or from this one. It still contacts no external service on its own, and requests without a valid application password are refused.
 
 = 2.0.0 =
 File export/import only and contacts no external service. Direct site-to-site migration with media is now the separate WPMove Migration Connector Premium add-on from wpmove.app.

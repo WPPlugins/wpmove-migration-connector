@@ -3,7 +3,7 @@
  * Plugin Name:       WPMove Migration Connector
  * Plugin URI:        https://wpmove.app/connector
  * Description:       Export and import WordPress posts, pages and custom post types as a portable file — free, offline, no account required.
- * Version:           2.0.5
+ * Version:           2.1.0
  * Author:            WPMove
  * Author URI:        https://wpmove.app
  * License:           GPLv2 or later
@@ -27,7 +27,7 @@ if ( wpmvc_lite_premium_is_active() ) {
 	return;
 }
 
-define( 'WPMVC_VERSION', '2.0.5' );
+define( 'WPMVC_VERSION', '2.1.0' );
 define( 'WPMVC_FILE', __FILE__ );
 define( 'WPMVC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPMVC_URL', plugin_dir_url( __FILE__ ) );
@@ -42,6 +42,23 @@ if ( ! defined( 'WPMVC_UPGRADE_URL' ) ) {
  */
 function wpmvc_upgrade_url(): string {
 	return (string) apply_filters( 'wpmvc_upgrade_url', WPMVC_UPGRADE_URL );
+}
+
+// Le récepteur meta sert des routes REST : chargé hors is_admin(), une requête
+// REST n'étant pas une requête d'administration. C'est la seule partie de la Lite
+// qui vit côté front — et c'est ce qui permet à un site gratuit d'être la CIBLE
+// d'une migration complète pilotée depuis un site premium.
+// Garde de redéclaration : la Lite et le Premium livrent ces deux classes à
+// l'identique. L'exclusion mutuelle les empêche normalement d'être actifs
+// ensemble, mais elle ne couvre PAS l'instant de l'activation — le plugin déjà
+// chargé a déjà déclaré ses classes quand l'autre est inclus. Sans ce garde, ce
+// bref recouvrement est un fatal de redéclaration.
+if ( ! class_exists( 'WPMVC_Meta' ) ) {
+	require_once __DIR__ . '/includes/class-wpmvc-meta.php';
+}
+if ( ! class_exists( 'WPMVC_Receiver' ) ) {
+	require_once __DIR__ . '/includes/class-wpmvc-receiver.php';
+	new WPMVC_Receiver();
 }
 
 // WPMVC_Rewriter/WPMVC_Portable are only ever used from the admin AJAX

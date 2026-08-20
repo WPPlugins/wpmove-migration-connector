@@ -259,3 +259,19 @@ msgstr ""
 #: includes/class-wpmvc-admin.php:306
 msgid "Select at least one post type."
 msgstr ""
+
+#: includes/class-wpmvc-receiver.php:82
+msgid "Unknown post."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:89
+msgid "This account cannot edit this post."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:169
+msgid "Authentication required."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:176
+msgid "This account cannot edit content on this site."
+msgstr ""
