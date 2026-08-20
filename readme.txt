@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.1 =
+* Improvement: when this site is the source of a direct migration, image and gallery fields now carry enough information for the other site to attach the right file. Previously those fields could be skipped rather than risk pointing at the wrong image.
 
 = 2.1.0 =
 * New: this plugin can now receive a direct migration from another WordPress site you control — content is sent straight from one site to the other, with no file to download and re-upload. Crucially, the custom fields that the REST API normally drops (Elementor layouts, ACF fields, SEO metadata) now travel too, so a page arrives laid out the way it left. The other site drives the migration; this one answers, and only to requests carrying a valid application password from an account allowed to edit the content. This plugin still contacts no external service on its own.

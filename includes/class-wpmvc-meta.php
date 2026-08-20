@@ -180,7 +180,12 @@ class WPMVC_Meta {
 			}
 			if ( $urls ) {
 				$refs[ $key ] = array(
+					// L'URL est la vérité pour une cible LOCALE (elle sideload).
+					// L'ID source sert au SaaS, dont tout le pipeline média et la
+					// table de correspondance sont indexés par ID : le lui faire
+					// reconstruire depuis l'URL serait fragile et coûteux.
 					'urls'      => $urls,
+					'ids'       => array_values( $ids ),
 					'multiple'  => 'gallery' === $type,
 					'field_key' => $field_key,
 				);
