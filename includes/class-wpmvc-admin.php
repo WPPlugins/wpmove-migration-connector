@@ -83,6 +83,18 @@ class WPMVC_Admin {
 				</div>
 			</div>
 
+			<?php
+			/*
+			 * 🔴 Sans ce marqueur, WordPress insère les notices d'administration
+			 * juste après le PREMIER <h1> de `.wrap` (wp-admin/js/common.js :
+			 * `$headerEnd = $( '.wrap h1, .wrap h2' ).first()`). Notre <h1> vivant
+			 * DANS le bandeau, au-dessus de sa description, la moindre notice d'une
+			 * autre extension venait le déchirer en deux. `.wp-header-end` dit à
+			 * WordPress où poser les notices : sous l'en-tête complet.
+			 */
+			?>
+			<hr class="wp-header-end">
+
 			<div id="wpmvc-config">
 				<div class="wpmvc-card">
 					<h2><span class="wpmvc-step">1</span><?php esc_html_e( 'What do you want to do?', 'wpmove-migration-connector' ); ?></h2>
