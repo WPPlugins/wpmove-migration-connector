@@ -95,10 +95,13 @@ class WPMVC_Receiver {
 		// application password could otherwise plant arbitrary HTML in a page
 		// builder's data on their own draft. Only an administrator writes here —
 		// which is what a migration account is anyway.
-		if ( 'GET' !== $request->get_method() && ! current_user_can( 'manage_options' ) ) {
+		// Reading is administrator-only too: the endpoint returns EVERY meta of
+		// the post, protected keys included, which the core never shows a
+		// contributor. Only a migration account ever calls it.
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return new WP_Error(
 				'wpmvc_forbidden',
-				__( 'Writing meta through the connector requires an administrator account.', 'wpmove-migration-connector' ),
+				__( 'Reading or writing meta through the connector requires an administrator account.', 'wpmove-migration-connector' ),
 				array( 'status' => 403 )
 			);
 		}

@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.5
+Stable tag: 2.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.6 =
+* Security: reading meta through the receiver endpoint now requires an administrator account too (it returns every meta of a post, protected keys included).
+* Fix: a post status the target does not know is imported as a draft instead of being stored as-is and hidden from every listing.
 
 = 2.1.5 =
 * Fix: the file export/import dropped every protected meta key (`_elementor_data`, `_wp_page_template`, …): a page built with a page builder came back without its layout. Those keys now travel like in direct migrations (ID references still left out, since a file cannot remap them), with the source domain swapped inside them — JSON included.

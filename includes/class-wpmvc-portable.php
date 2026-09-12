@@ -450,7 +450,7 @@ class WPMVC_Portable {
 						'post_type'    => 'wp_block',
 						'post_title'   => (string) ( $block['title'] ?? '' ),
 						'post_content' => (string) ( $block['content'] ?? '' ),
-						'post_status'  => sanitize_key( $block['status'] ?? 'publish' ) ?: 'publish',
+						'post_status'  => in_array( sanitize_key( $block['status'] ?? '' ), get_post_stati(), true ) ? sanitize_key( $block['status'] ) : 'publish',
 						'post_name'    => isset( $block['slug'] ) ? sanitize_title( (string) $block['slug'] ) : '',
 					)
 				),
@@ -507,7 +507,9 @@ class WPMVC_Portable {
 			'post_title'   => $title,
 			'post_content' => $content,
 			'post_excerpt' => isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '',
-			'post_status'  => sanitize_key( $item['status'] ?? 'publish' ) ?: 'publish',
+			// A status the target does not know would be stored as-is and hide the
+			// post from every listing; fall back to draft rather than lose it.
+			'post_status'  => in_array( sanitize_key( $item['status'] ?? '' ), get_post_stati(), true ) ? sanitize_key( $item['status'] ) : 'draft',
 			'post_name'    => isset( $item['slug'] ) ? sanitize_title( (string) $item['slug'] ) : '',
 		);
 		// 🔴 GMT first: a local date is re-read in the TARGET's timezone. Between
