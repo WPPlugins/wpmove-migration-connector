@@ -86,6 +86,38 @@ class WPMVC_Rewriter {
 	/**
 	 * Swap any remaining source domain references for the target domain.
 	 */
+	/**
+	 * Domain swap for a meta value of any shape: arrays are walked, and a
+	 * string holding JSON (a page builder's layout, with its `\/`-escaped
+	 * URLs) is decoded, swapped, re-encoded — a plain replacement would miss
+	 * every escaped URL inside it.
+	 *
+	 * @param mixed $value
+	 * @return mixed
+	 */
+	public static function swap_domain_deep( $value, string $source_base, string $target_base ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $key => $item ) {
+				$value[ $key ] = self::swap_domain_deep( $item, $source_base, $target_base );
+			}
+			return $value;
+		}
+		if ( ! is_string( $value ) || '' === $value ) {
+			return $value;
+		}
+		$trimmed = ltrim( $value );
+		if ( '' !== $trimmed && ( '{' === $trimmed[0] || '[' === $trimmed[0] ) ) {
+			$decoded = json_decode( $value, true );
+			if ( is_array( $decoded ) ) {
+				$encoded = wp_json_encode( self::swap_domain_deep( $decoded, $source_base, $target_base ) );
+				if ( false !== $encoded ) {
+					return $encoded;
+				}
+			}
+		}
+		return self::swap_domain( $value, $source_base, $target_base );
+	}
+
 	public static function swap_domain( string $content, string $source_base, string $target_base ): string {
 		$source_base = rtrim( $source_base, '/' );
 		$target_base = rtrim( $target_base, '/' );

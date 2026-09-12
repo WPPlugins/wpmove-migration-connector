@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.3
+Stable tag: 2.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,13 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.5 =
+* Fix: the file export/import dropped every protected meta key (`_elementor_data`, `_wp_page_template`, …): a page built with a page builder came back without its layout. Those keys now travel like in direct migrations (ID references still left out, since a file cannot remap them), with the source domain swapped inside them — JSON included.
+* Fix: the file carried the post date in the source site's local time only; imported on a site in another timezone, a recently published post could turn into a scheduled one. The GMT date is now exported and used on import (older files still import with their local date).
+
+= 2.1.4 =
+* Security: writing meta through the plugin's receiver endpoint now requires an administrator account. Any account allowed to edit a post could previously write arbitrary meta on it, protected keys included.
 
 = 2.1.3 =
 * New: the file export now bundles any reusable Gutenberg block referenced by the exported items (a "pattern" is never itself selectable for export, but its content can be hidden inside another item's content). Import recreates those blocks and rewrites the references to point at them, instead of importing content whose blocks point at nothing on the new site.

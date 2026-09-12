@@ -205,15 +205,16 @@ class WPMVC_Portable {
 	 */
 	private static function export_post( WP_Post $post ): array {
 		return array(
-			'type'    => $post->post_type,
-			'title'   => $post->post_title,
-			'content' => $post->post_content,
-			'excerpt' => $post->post_excerpt,
-			'status'  => $post->post_status,
-			'slug'    => $post->post_name,
-			'date'    => $post->post_date,
-			'meta'    => self::collect_meta( $post->ID ),
-			'terms'   => self::collect_terms( $post ),
+			'type'     => $post->post_type,
+			'title'    => $post->post_title,
+			'content'  => $post->post_content,
+			'excerpt'  => $post->post_excerpt,
+			'status'   => $post->post_status,
+			'slug'     => $post->post_name,
+			'date'     => $post->post_date,
+			'date_gmt' => $post->post_date_gmt,
+			'meta'     => self::collect_meta( $post->ID ),
+			'terms'    => self::collect_terms( $post ),
 		);
 	}
 
@@ -223,15 +224,16 @@ class WPMVC_Portable {
 	 *
 	 * @return array<string,array<int,mixed>>
 	 */
+	/**
+	 * Same rule as the direct modes and the receiver (WPMVC_Meta): everything
+	 * except the EXCLUDED keys and ID references — the file has no way to remap
+	 * an ID, so an ACF image field is left out rather than pointed at a random
+	 * attachment. Protected keys ARE kept: `_elementor_data`, `_wp_page_template`
+	 * and the like are the whole layout of a page, and skipping them made a
+	 * file export lose it silently.
+	 */
 	private static function collect_meta( int $post_id ): array {
-		$out = array();
-		foreach ( get_post_meta( $post_id ) as $key => $values ) {
-			if ( is_protected_meta( $key, 'post' ) ) {
-				continue;
-			}
-			$out[ $key ] = array_map( 'maybe_unserialize', (array) $values );
-		}
-		return $out;
+		return WPMVC_Meta::collect( $post_id );
 	}
 
 	/**
@@ -508,7 +510,15 @@ class WPMVC_Portable {
 			'post_status'  => sanitize_key( $item['status'] ?? 'publish' ) ?: 'publish',
 			'post_name'    => isset( $item['slug'] ) ? sanitize_title( (string) $item['slug'] ) : '',
 		);
-		if ( ! empty( $item['date'] ) ) {
+		// 🔴 GMT first: a local date is re-read in the TARGET's timezone. Between
+		// two sites in different zones a post published minutes ago lands in the
+		// future and turns `publish` into `future` (piège n°2). Files written by
+		// an older version only carry the local date — kept as a fallback.
+		$date_gmt = sanitize_text_field( (string) ( $item['date_gmt'] ?? '' ) );
+		if ( '' !== $date_gmt && 0 !== strpos( $date_gmt, '0000' ) ) {
+			$postarr['post_date_gmt'] = $date_gmt;
+			$postarr['post_date']     = get_date_from_gmt( $date_gmt );
+		} elseif ( ! empty( $item['date'] ) ) {
 			$postarr['post_date'] = sanitize_text_field( (string) $item['date'] );
 		}
 
@@ -522,7 +532,7 @@ class WPMVC_Portable {
 		}
 
 		$post_id = (int) $post_id;
-		self::apply_meta( $post_id, $item['meta'] ?? array() );
+		self::apply_meta( $post_id, $item['meta'] ?? array(), $source_url, $target_url );
 		self::apply_terms( $post_id, $item['terms'] ?? array() );
 
 		return array(
@@ -537,17 +547,21 @@ class WPMVC_Portable {
 	 *
 	 * @param mixed $meta Exported meta map (key => list of values).
 	 */
-	private static function apply_meta( int $post_id, $meta ): void {
+	private static function apply_meta( int $post_id, $meta, string $source_url = '', string $target_url = '' ): void {
 		if ( ! is_array( $meta ) ) {
 			return;
 		}
 		foreach ( $meta as $key => $values ) {
 			$key = (string) $key;
-			// Defensive: never restore internal/protected meta from a file.
-			if ( '' === $key || is_protected_meta( $key, 'post' ) ) {
+			// The export already dropped ID references; EXCLUDED still applies to a
+			// file produced by an older version (or edited by hand).
+			if ( '' === $key || WPMVC_Meta::is_excluded( $key ) ) {
 				continue;
 			}
 			foreach ( (array) $values as $value ) {
+				if ( '' !== $source_url ) {
+					$value = WPMVC_Rewriter::swap_domain_deep( $value, $source_url, $target_url );
+				}
 				add_post_meta( $post_id, $key, wp_slash( $value ) );
 			}
 		}
