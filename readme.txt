@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.2
+Stable tag: 2.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.3 =
+* New: the file export now bundles any reusable Gutenberg block referenced by the exported items (a "pattern" is never itself selectable for export, but its content can be hidden inside another item's content). Import recreates those blocks and rewrites the references to point at them, instead of importing content whose blocks point at nothing on the new site.
 
 = 2.1.2 =
 * Fix: another plugin's admin notice no longer lands in the middle of this page's header, splitting the title from the text below it.

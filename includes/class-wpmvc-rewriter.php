@@ -94,4 +94,79 @@ class WPMVC_Rewriter {
 		}
 		return (string) preg_replace( '#' . preg_quote( $source_base, '#' ) . '(?=/|")#', $target_base, $content );
 	}
+
+	/**
+	 * Distinct wp_block IDs referenced via `<!-- wp:block {"ref":N} /-->` in
+	 * $content — a Gutenberg reusable block. Deliberately NOT a regex on any
+	 * `"ref":\d+` inside a block comment: `core/navigation` ALSO has a `ref`
+	 * attribute, pointing at a `wp_navigation` post — a small integer id-space
+	 * where a collision with an unrelated wp_block id is entirely plausible.
+	 * Scoping to `core/block` via parse_blocks() avoids rewriting the wrong
+	 * post type's reference. Recurses into inner blocks, not into the
+	 * referenced block's own content (a separate post, resolved by the
+	 * caller — see WPMVC_Portable::export_referenced_blocks()/
+	 * import_referenced_blocks()).
+	 *
+	 * @return int[] De-duplicated, insertion-ordered source IDs.
+	 */
+	public static function extract_block_refs( string $content ): array {
+		if ( '' === $content || false === strpos( $content, 'wp:block' ) ) {
+			return array();
+		}
+		$refs = array();
+		self::collect_block_refs( parse_blocks( $content ), $refs );
+		return array_keys( $refs );
+	}
+
+	/**
+	 * @param array<int, array> $blocks parse_blocks() output.
+	 * @param array<int, bool>  $refs   Accumulator keyed by ref ID, by reference.
+	 */
+	private static function collect_block_refs( array $blocks, array &$refs ): void {
+		foreach ( $blocks as $block ) {
+			if ( 'core/block' === ( $block['blockName'] ?? '' ) && ! empty( $block['attrs']['ref'] ) ) {
+				$refs[ (int) $block['attrs']['ref'] ] = true;
+			}
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				self::collect_block_refs( $block['innerBlocks'], $refs );
+			}
+		}
+	}
+
+	/**
+	 * Point every `core/block` ref found in $content at its migrated target
+	 * ID, per $id_map — a source ref with no entry is left exactly as-is.
+	 * Uses parse_blocks()/serialize_blocks() (the same round trip the block
+	 * editor performs on save), not a text substitution on the raw comment.
+	 *
+	 * @param array<int,int> $id_map source ref ID => target ID.
+	 */
+	public static function rewrite_block_refs( string $content, array $id_map ): string {
+		if ( empty( $id_map ) || '' === $content || false === strpos( $content, 'wp:block' ) ) {
+			return $content;
+		}
+		$changed = false;
+		$blocks  = self::apply_block_ref_map( parse_blocks( $content ), $id_map, $changed );
+		return $changed ? serialize_blocks( $blocks ) : $content;
+	}
+
+	/**
+	 * @param array<int, array> $blocks parse_blocks() output.
+	 * @param array<int, int>   $id_map source ref ID => target ID.
+	 */
+	private static function apply_block_ref_map( array $blocks, array $id_map, bool &$changed ): array {
+		foreach ( $blocks as &$block ) {
+			if ( 'core/block' === ( $block['blockName'] ?? '' ) && ! empty( $block['attrs']['ref'] ) ) {
+				$ref = (int) $block['attrs']['ref'];
+				if ( isset( $id_map[ $ref ] ) && $id_map[ $ref ] !== $ref ) {
+					$block['attrs']['ref'] = $id_map[ $ref ];
+					$changed               = true;
+				}
+			}
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				$block['innerBlocks'] = self::apply_block_ref_map( $block['innerBlocks'], $id_map, $changed );
+			}
+		}
+		return $blocks;
+	}
 }

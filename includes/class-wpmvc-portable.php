@@ -26,9 +26,10 @@ class WPMVC_Portable {
 	const FORMAT = 'wpmove-migration-connector-export';
 
 	/**
-	 * Export file schema version.
+	 * Export file schema version. 3 adds the optional 'blocks' key (bundled
+	 * reusable Gutenberg blocks referenced by the exported items).
 	 */
-	const FORMAT_VERSION = 2;
+	const FORMAT_VERSION = 3;
 
 	/**
 	 * Build the export payload for the given post types and status.
@@ -79,7 +80,69 @@ class WPMVC_Portable {
 			$payload['taxonomies'] = self::export_taxonomies( $types );
 		}
 
+		// Blocs réutilisables référencés par le contenu exporté : `wp_block`
+		// n'est jamais lui-même sélectionnable (non public), mais son contenu
+		// circule quand même, caché dans les articles qui le référencent — sans
+		// ça, l'import recrée des articles dont le `ref` ne désigne rien sur le
+		// site cible. Voir todo-features/retours-dareth-2026-09-10.md § 6.
+		$blocks = self::export_referenced_blocks( $items );
+		if ( ! empty( $blocks ) ) {
+			$payload['blocks'] = $blocks;
+		}
+
 		return $payload;
+	}
+
+	/**
+	 * Bundle every reusable Gutenberg block (<!-- wp:block {"ref":N} /-->)
+	 * referenced, directly or through a chain, by $items's content — walked
+	 * to a fixed point since a bundled block can itself reference another. A
+	 * ref that doesn't resolve to an actual wp_block on THIS site (already an
+	 * orphan reference before export) is simply skipped: there is nothing to
+	 * bundle for it, and the file mode never invents content.
+	 *
+	 * @param array<int,array<string,mixed>> $items As built by export_post().
+	 * @return array<int,array{source_id:int,title:string,content:string,slug:string,status:string}>
+	 */
+	private static function export_referenced_blocks( array $items ): array {
+		$seen  = array();
+		$queue = array();
+		foreach ( $items as $item ) {
+			foreach ( WPMVC_Rewriter::extract_block_refs( (string) ( $item['content'] ?? '' ) ) as $ref ) {
+				$queue[ $ref ] = true;
+			}
+		}
+
+		$out = array();
+		while ( ! empty( $queue ) ) {
+			$ref = array_key_first( $queue );
+			unset( $queue[ $ref ] );
+			if ( isset( $seen[ $ref ] ) ) {
+				continue;
+			}
+			$seen[ $ref ] = true;
+
+			$block = get_post( $ref );
+			if ( ! $block || 'wp_block' !== $block->post_type ) {
+				continue;
+			}
+
+			$out[] = array(
+				'source_id' => $ref,
+				'title'     => $block->post_title,
+				'content'   => $block->post_content,
+				'slug'      => $block->post_name,
+				'status'    => $block->post_status,
+			);
+
+			foreach ( WPMVC_Rewriter::extract_block_refs( $block->post_content ) as $inner_ref ) {
+				if ( ! isset( $seen[ $inner_ref ] ) ) {
+					$queue[ $inner_ref ] = true;
+				}
+			}
+		}
+
+		return $out;
 	}
 
 	/**
@@ -222,6 +285,11 @@ class WPMVC_Portable {
 		// that wp_set_object_terms() finds already-correct slugs and parents.
 		self::import_taxonomies( $data );
 
+		// Recreate any bundled reusable blocks (see export_referenced_blocks())
+		// BEFORE the posts that reference them, so their `ref` can be rewritten
+		// to the new local ID at import time — a source ID means nothing here.
+		$block_id_map = self::import_referenced_blocks( $data );
+
 		$allowed    = self::sanitize_types( $allowed );
 		$source_url = isset( $data['source_url'] ) ? untrailingslashit( esc_url_raw( (string) $data['source_url'] ) ) : '';
 		$target_url = untrailingslashit( home_url() );
@@ -246,6 +314,10 @@ class WPMVC_Portable {
 					'title'  => (string) ( $item['title'] ?? '' ),
 				);
 				continue;
+			}
+
+			if ( ! empty( $block_id_map ) && ! empty( $item['content'] ) ) {
+				$item['content'] = WPMVC_Rewriter::rewrite_block_refs( (string) $item['content'], $block_id_map );
 			}
 
 			$result = self::import_post( $item, $type, $source_url, $target_url );
@@ -343,6 +415,73 @@ class WPMVC_Portable {
 				array( 'parent' => $created[ $taxonomy ][ $parent_slug ] )
 			);
 		}
+	}
+
+	/**
+	 * Recreate every bundled reusable block (see export_referenced_blocks())
+	 * as a brand-new `wp_block` post — append-only, exactly like every other
+	 * item this import creates: no slug lookup, nothing is ever reused or
+	 * overwritten, consistent with this file mode's own stated invariant.
+	 *
+	 * A block can itself reference another bundled block (a chain): both are
+	 * inserted RAW first, in file order, then every block's own content is
+	 * rewritten in a second pass once the complete id_map exists — this
+	 * avoids depending on the file listing them in dependency order.
+	 *
+	 * @param array<string,mixed> $data Decoded export payload.
+	 * @return array<int,int> source_id => newly created local ID.
+	 */
+	private static function import_referenced_blocks( array $data ): array {
+		$blocks = isset( $data['blocks'] ) && is_array( $data['blocks'] ) ? $data['blocks'] : array();
+		if ( empty( $blocks ) ) {
+			return array();
+		}
+
+		$id_map = array();
+		foreach ( $blocks as $block ) {
+			if ( ! is_array( $block ) || empty( $block['source_id'] ) ) {
+				continue;
+			}
+			$new_id = wp_insert_post(
+				wp_slash(
+					array(
+						'post_type'    => 'wp_block',
+						'post_title'   => (string) ( $block['title'] ?? '' ),
+						'post_content' => (string) ( $block['content'] ?? '' ),
+						'post_status'  => sanitize_key( $block['status'] ?? 'publish' ) ?: 'publish',
+						'post_name'    => isset( $block['slug'] ) ? sanitize_title( (string) $block['slug'] ) : '',
+					)
+				),
+				true
+			);
+			if ( ! is_wp_error( $new_id ) ) {
+				$id_map[ (int) $block['source_id'] ] = (int) $new_id;
+			}
+		}
+
+		if ( empty( $id_map ) ) {
+			return $id_map;
+		}
+
+		foreach ( $blocks as $block ) {
+			if ( empty( $block['source_id'] ) || ! isset( $id_map[ (int) $block['source_id'] ] ) ) {
+				continue;
+			}
+			$content   = (string) ( $block['content'] ?? '' );
+			$rewritten = WPMVC_Rewriter::rewrite_block_refs( $content, $id_map );
+			if ( $rewritten !== $content ) {
+				wp_update_post(
+					wp_slash(
+						array(
+							'ID'           => $id_map[ (int) $block['source_id'] ],
+							'post_content' => $rewritten,
+						)
+					)
+				);
+			}
+		}
+
+		return $id_map;
 	}
 
 	/**
