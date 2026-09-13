@@ -192,7 +192,8 @@
 		var $btn = $( this );
 		$btn.prop( 'disabled', true );
 		ajax( 'wpmvc_save_rest_exposure', {
-			'taxonomies[]': checkedValues( '.wpmvc-rest-exposure-tax:checked' )
+			'taxonomies[]': checkedValues( '.wpmvc-rest-exposure-tax:checked' ),
+			'post_types[]': checkedValues( '.wpmvc-rest-exposure-type:checked' )
 		}, function ( resp ) {
 			$btn.prop( 'disabled', false );
 			if ( ! resp.success ) {

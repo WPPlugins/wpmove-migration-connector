@@ -285,6 +285,9 @@ class WPMVC_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in guard(); values sanitized in WPMVC_Rest_Exposure::save_opted_in().
 		$raw = isset( $_POST['taxonomies'] ) && is_array( $_POST['taxonomies'] ) ? wp_unslash( $_POST['taxonomies'] ) : array();
 		WPMVC_Rest_Exposure::save_opted_in( $raw );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in guard(); values sanitized in WPMVC_Rest_Exposure::save_opted_in_types().
+		$raw_types = isset( $_POST['post_types'] ) && is_array( $_POST['post_types'] ) ? wp_unslash( $_POST['post_types'] ) : array();
+        WPMVC_Rest_Exposure::save_opted_in_types( $raw_types );
 		wp_send_json_success( array( 'message' => __( 'Taxonomy visibility settings saved.', 'wpmove-migration-connector' ) ) );
 	}
 
@@ -314,15 +317,30 @@ class WPMVC_Admin {
 	 */
 	private function render_rest_exposure_card(): void {
 		$taxonomies = WPMVC_Rest_Exposure::discover();
-		if ( empty( $taxonomies ) ) {
+		$types      = WPMVC_Rest_Exposure::discover_post_types();
+		if ( empty( $taxonomies ) && empty( $types ) ) {
 			return;
 		}
-		$opted_in = WPMVC_Rest_Exposure::get_opted_in();
+		$opted_in       = WPMVC_Rest_Exposure::get_opted_in();
+		$opted_in_types = WPMVC_Rest_Exposure::get_opted_in_types();
 		?>
 		<div class="wpmvc-card" id="wpmvc-card-rest-exposure">
-			<h2><?php esc_html_e( 'Taxonomy REST visibility', 'wpmove-migration-connector' ); ?></h2>
-			<p class="wpmvc-hint"><?php esc_html_e( "Some taxonomies on this site aren't visible to WPMove because they weren't registered with REST API support.", 'wpmove-migration-connector' ); ?></p>
-			<p class="wpmvc-hint"><strong><?php esc_html_e( "Exposing a taxonomy here makes its terms publicly readable through this site's REST API — not just to WPMove. Only enable taxonomies you're comfortable exposing.", 'wpmove-migration-connector' ); ?></strong></p>
+			<h2><?php esc_html_e( 'REST API visibility', 'wpmove-migration-connector' ); ?></h2>
+			<p class="wpmvc-hint"><?php esc_html_e( "Some content types or taxonomies on this site aren't visible to WPMove because they weren't registered with REST API support. This matters on the site WPMove reads through the REST API: the source for a direct or pull migration, the target for a push.", 'wpmove-migration-connector' ); ?></p>
+			<p class="wpmvc-hint"><strong><?php esc_html_e( "Exposing an item here makes it publicly readable through this site's REST API — not just to WPMove. Only enable what you're comfortable exposing.", 'wpmove-migration-connector' ); ?></strong></p>
+			<?php if ( $types ) : ?>
+			<p class="wpmvc-label"><?php esc_html_e( 'Content types', 'wpmove-migration-connector' ); ?></p>
+			<div class="wpmvc-field">
+				<?php foreach ( $types as $type ) : ?>
+				<label class="wpmvc-check">
+					<input type="checkbox" class="wpmvc-rest-exposure-type" value="<?php echo esc_attr( $type['name'] ); ?>"<?php checked( in_array( $type['name'], $opted_in_types, true ) ); ?>>
+					<?php echo esc_html( $type['label'] ); ?> <code><?php echo esc_html( $type['name'] ); ?></code>
+				</label>
+				<?php endforeach; ?>
+			</div>
+			<?php endif; ?>
+			<?php if ( $taxonomies ) : ?>
+			<p class="wpmvc-label"><?php esc_html_e( 'Taxonomies', 'wpmove-migration-connector' ); ?></p>
 			<div class="wpmvc-field">
 				<?php foreach ( $taxonomies as $tax ) : ?>
 				<label class="wpmvc-check">
@@ -338,6 +356,7 @@ class WPMVC_Admin {
 				</label>
 				<?php endforeach; ?>
 			</div>
+			<?php endif; ?>
 			<button type="button" class="wpmvc-btn wpmvc-btn--primary" id="wpmvc-save-rest-exposure"><?php esc_html_e( 'Save', 'wpmove-migration-connector' ); ?></button>
 		</div>
 		<?php

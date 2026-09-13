@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.8
+Stable tag: 2.1.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.9 =
+* New: the "Taxonomy REST visibility" setting becomes "REST API visibility" and also covers custom post types registered without REST API support — the same opt-in, per type, with the same caveat (an exposed type becomes readable through this site's public REST API).
+* Fix: an item already opted in disappeared from the list at the next page load (it now had REST support), so it could never be unticked again. Opted-in items stay listed.
 
 = 2.1.8 =
 * New: "Taxonomy REST visibility" setting. A custom taxonomy that a plugin or theme registered without REST API support (`show_in_rest`) is invisible to WPMove — this new opt-in list lets you expose one specifically, on a per-taxonomy basis. Nothing is exposed automatically.
