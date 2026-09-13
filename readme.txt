@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.6
+Stable tag: 2.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.7 =
+* New: the receiver endpoint gains `POST /wpmvc/v1/comments` (announced as `comments.write` by `/ping`). A migration driven by wpmove.app or by the Premium plugin now writes comments on this site through `wp_insert_comment()` instead of the core REST route — so a migrated comment is no longer treated as a new one: no moderation heuristics, no duplicate rejection, and no notification email to the post author for each comment. Administrator account required, and a parent comment must belong to the same post (the core does not check).
 
 = 2.1.6 =
 * Security: reading meta through the receiver endpoint now requires an administrator account too (it returns every meta of a post, protected keys included).

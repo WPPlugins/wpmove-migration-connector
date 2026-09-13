@@ -1,11 +1,13 @@
 <?php
 /**
- * Récepteur meta — routes REST servies à un WPMove distant.
+ * Récepteur — routes REST servies à un WPMove distant.
  *
  * Raison d'être : le schéma REST du cœur n'accepte, dans `post['meta']`, que les
  * clés déclarées `show_in_rest`. Une extension qui ne les déclare pas (ACF par
  * défaut, la plupart des meta custom) voit ses champs disparaître silencieusement
- * en migration. Ces routes contournent le schéma — jamais l'authentification.
+ * en migration. Et sa route `/comments` traite chaque commentaire migré comme un
+ * commentaire NOUVEAU (modération, anti-doublon, courriel à l'auteur). Ces routes
+ * contournent le schéma et ces automatismes — jamais l'authentification.
  *
  * @package WPMove_Migration_Connector
  */
@@ -23,7 +25,7 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write' );
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write' );
 
 	public function __construct() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -59,6 +61,56 @@ class WPMVC_Receiver {
 					'resolved' => array(
 						'type'    => 'boolean',
 						'default' => false,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_REST,
+			'/comments',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'handle_write_comment' ),
+				'permission_callback' => array( $this, 'can_access_post_meta' ),
+				'args'                => array(
+					'post_id'      => array(
+						'required'          => true,
+						'type'              => 'integer',
+						'sanitize_callback' => 'absint',
+					),
+					'content'      => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'author_name'  => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'author_email' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_email',
+					),
+					'author_url'   => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'esc_url_raw',
+					),
+					'date_gmt'     => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'status'       => array(
+						'type'    => 'string',
+						'default' => 'approved',
+						'enum'    => array( 'approved', 'hold' ),
+					),
+					'parent'       => array(
+						'type'              => 'integer',
+						'default'           => 0,
+						'sanitize_callback' => 'absint',
 					),
 				),
 			)
@@ -170,6 +222,100 @@ class WPMVC_Receiver {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Écrit un commentaire migré directement en base, par wp_insert_comment().
+	 *
+	 * Raison d'être (mesuré le 12/09/2026) : `POST /wp/v2/comments` du cœur passe
+	 * par wp_allow_comment() — modération, détection de doublon en 409, liste de
+	 * mots interdits, tous conçus pour un VISITEUR — puis, pour un commentaire
+	 * approuvé, par wp_set_comment_status(), qui accroche lui-même la
+	 * notification à l'auteur de l'article : un courriel par commentaire migré,
+	 * que l'émetteur ne peut pas empêcher de l'extérieur. wp_insert_comment()
+	 * n'appelle ni l'un ni l'autre — c'est le chemin qu'emprunte déjà le
+	 * Connector en pull. Un commentaire migré n'est pas un commentaire nouveau :
+	 * il a déjà été modéré, à la source, par la personne qui migre.
+	 *
+	 * Le parent est vérifié ici, ce que le cœur ne fait pas : un parent d'un
+	 * autre article donnerait un fil silencieusement cassé.
+	 */
+	public function handle_write_comment( WP_REST_Request $request ) {
+		$post_id = absint( $request->get_param( 'post_id' ) );
+		$parent  = absint( $request->get_param( 'parent' ) );
+
+		if ( $parent > 0 ) {
+			$parent_comment = get_comment( $parent );
+			if ( ! $parent_comment || (int) $parent_comment->comment_post_ID !== $post_id ) {
+				return new WP_Error(
+					'wpmvc_bad_parent',
+					__( 'The parent comment does not belong to this post.', 'wpmove-migration-connector' ),
+					array( 'status' => 400 )
+				);
+			}
+		}
+
+		$id = self::insert_comment(
+			array(
+				'post'         => $post_id,
+				'content'      => (string) $request->get_param( 'content' ),
+				'author_name'  => (string) $request->get_param( 'author_name' ),
+				'author_email' => (string) $request->get_param( 'author_email' ),
+				'author_url'   => (string) $request->get_param( 'author_url' ),
+				'date_gmt'     => (string) $request->get_param( 'date_gmt' ),
+				'status'       => (string) $request->get_param( 'status' ),
+				'parent'       => $parent,
+			)
+		);
+
+		if ( ! $id ) {
+			return new WP_Error(
+				'wpmvc_comment_failed',
+				__( 'The comment could not be written.', 'wpmove-migration-connector' ),
+				array( 'status' => 500 )
+			);
+		}
+
+		return new WP_REST_Response(
+			array(
+				'ok'      => true,
+				'id'      => $id,
+				'post_id' => $post_id,
+			),
+			201
+		);
+	}
+
+	/**
+	 * Insertion locale d'un commentaire au format portable (post, content,
+	 * author_name, author_email, author_url, date_gmt, status, parent).
+	 *
+	 * Partagée par le récepteur (SaaS direct, push) et par la cible locale du
+	 * Premium (pull) : un seul endroit décide de ce qu'un commentaire migré
+	 * devient en base. `date_gmt` seule fait foi — la date locale en est
+	 * dérivée dans le fuseau de CE site ; l'identifiant utilisateur de la source
+	 * ne voyage jamais (il ne désigne personne ici, ou pire, quelqu'un d'autre).
+	 */
+	public static function insert_comment( array $comment ): ?int {
+		$gmt   = str_replace( 'T', ' ', (string) ( $comment['date_gmt'] ?? '' ) );
+		$local = '' !== $gmt ? get_date_from_gmt( $gmt ) : current_time( 'mysql' );
+
+		$id = wp_insert_comment(
+			array(
+				'comment_post_ID'      => (int) ( $comment['post'] ?? 0 ),
+				'comment_content'      => (string) ( $comment['content'] ?? '' ),
+				'comment_author'       => (string) ( $comment['author_name'] ?? '' ),
+				'comment_author_email' => (string) ( $comment['author_email'] ?? '' ),
+				'comment_author_url'   => (string) ( $comment['author_url'] ?? '' ),
+				'comment_parent'       => (int) ( $comment['parent'] ?? 0 ),
+				'comment_date'         => $local,
+				'comment_date_gmt'     => '' !== $gmt ? $gmt : get_gmt_from_date( $local ),
+				'comment_approved'     => 'hold' === ( $comment['status'] ?? 'approved' ) ? 0 : 1,
+				'user_id'              => 0,
+			)
+		);
+
+		return $id ? (int) $id : null;
 	}
 
 	/**
