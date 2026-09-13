@@ -3,7 +3,7 @@
  * Plugin Name:       WPMove Migration Connector
  * Plugin URI:        https://wpmove.app/connector
  * Description:       Export and import WordPress posts, pages and custom post types as a portable file — free, offline, no account required.
- * Version:           2.1.7
+ * Version:           2.1.8
  * Author:            WPMove
  * Author URI:        https://wpmove.app
  * License:           GPLv2 or later
@@ -27,7 +27,7 @@ if ( wpmvc_lite_premium_is_active() ) {
 	return;
 }
 
-define( 'WPMVC_VERSION', '2.1.7' );
+define( 'WPMVC_VERSION', '2.1.8' );
 define( 'WPMVC_FILE', __FILE__ );
 define( 'WPMVC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPMVC_URL', plugin_dir_url( __FILE__ ) );
@@ -59,6 +59,14 @@ if ( ! class_exists( 'WPMVC_Meta' ) ) {
 if ( ! class_exists( 'WPMVC_Receiver' ) ) {
 	require_once __DIR__ . '/includes/class-wpmvc-receiver.php';
 	new WPMVC_Receiver();
+}
+
+// Doit se charger avant `init` (register_taxonomy_args s'applique au moment de
+// l'enregistrement de chaque taxonomie), donc dans ce bloc inconditionnel et
+// non sous is_admin(). Même garde de redéclaration que WPMVC_Receiver ci-dessus.
+if ( ! class_exists( 'WPMVC_Rest_Exposure' ) ) {
+	require_once __DIR__ . '/includes/class-wpmvc-rest-exposure.php';
+	new WPMVC_Rest_Exposure();
 }
 
 // WPMVC_Rewriter/WPMVC_Portable are only ever used from the admin AJAX

@@ -186,6 +186,23 @@
 		} );
 	} );
 
+	/* ── Taxonomy REST visibility (opt-in, standing site setting) ── */
+	$( '#wpmvc-save-rest-exposure' ).on( 'click', function () {
+		hideMsg();
+		var $btn = $( this );
+		$btn.prop( 'disabled', true );
+		ajax( 'wpmvc_save_rest_exposure', {
+			'taxonomies[]': checkedValues( '.wpmvc-rest-exposure-tax:checked' )
+		}, function ( resp ) {
+			$btn.prop( 'disabled', false );
+			if ( ! resp.success ) {
+				msg( 'error', resp.data.message );
+				return;
+			}
+			msg( 'success', resp.data.message );
+		} );
+	} );
+
 	/* ── Premium upsell popin ── */
 	function openUpsell() {
 		$( '#wpmvc-upsell-modal' ).removeClass( 'wpmvc-hidden' );
