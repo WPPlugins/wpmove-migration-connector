@@ -1,0 +1,481 @@
+<?php
+/**
+ * Rapport pré-migration — le moteur d'analyse LOCAL, partagé par la Lite et le
+ * Premium (fichier identique, comme WPMVC_Receiver).
+ *
+ * Trois usages, un seul code :
+ *  - le récepteur (`GET|POST /wpmvc/v1/preflight`) rend l'analyse de CE site à un
+ *    WPMove distant — le SaaS ou un Premium — qui ne peut pas la déduire par REST
+ *    sans une cascade de requêtes lentes, et inexacte pour les builders ;
+ *  - le Premium analyse son côté local (source en push, cible en pull) ;
+ *  - la Lite analyse un fichier d'export avant son import (`analyze_export()`).
+ *
+ * Tout ce que ce fichier calcule est LU, jamais écrit : un rapport ne doit rien
+ * changer sur le site qu'il décrit.
+ *
+ * @package WPMoveConnector
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class WPMVC_Preflight {
+
+	/** Slugs renvoyés par type : au-delà, la détection de conflits est partielle. */
+	const SLUG_CAP = 1500;
+
+	/** Statuts d'une demande « any » : ni corbeille, ni auto-draft, ni révisions. */
+	const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
+
+	/**
+	 * Page builders reconnus, par la meta qui les trahit.
+	 *
+	 * @var array<string,array{key:string,value:?string,label:string}>
+	 */
+	const BUILDERS = array(
+		'elementor' => array(
+			'key'   => '_elementor_data',
+			'value' => null,
+			'label' => 'Elementor',
+		),
+		'divi'      => array(
+			'key'   => '_et_pb_use_builder',
+			'value' => 'on',
+			'label' => 'Divi',
+		),
+		'beaver'    => array(
+			'key'   => '_fl_builder_enabled',
+			'value' => '1',
+			'label' => 'Beaver Builder',
+		),
+	);
+
+	/**
+	 * Analyse de CE site, pour les types demandés.
+	 *
+	 * @param string[] $types         Types de contenu concernés.
+	 * @param string   $status        `any` ou un statut précis.
+	 * @param bool     $include_slugs Joindre les slugs (pour la détection de conflits
+	 *                                par l'autre site).
+	 * @return array<string,mixed>
+	 */
+	public static function analyze_site( array $types, string $status = 'any', bool $include_slugs = false ): array {
+		$types    = self::existing_types( $types );
+		$statuses = self::statuses( $status );
+
+		$out = array(
+			'site'          => untrailingslashit( home_url() ),
+			'counts'        => array(),
+			'media'         => self::count_media(),
+			'comments'      => self::count_comments( $types, $statuses ),
+			'builders'      => self::count_builders( $types, $statuses ),
+			'reusable_refs' => self::count_reusable_refs( $types, $statuses ),
+			'types'         => self::describe_types(),
+			'unexposed'     => self::unexposed( $types ),
+			'builders_here' => self::builders_available(),
+		);
+
+		foreach ( $types as $type ) {
+			$out['counts'][ $type ] = self::count_type( $type, $statuses );
+		}
+
+		if ( $include_slugs ) {
+			$out['slugs']           = array();
+			$out['slugs_truncated'] = array();
+			foreach ( $types as $type ) {
+				$slugs                           = self::slugs_of( $type, $statuses );
+				$out['slugs'][ $type ]           = $slugs['slugs'];
+				$out['slugs_truncated'][ $type ] = $slugs['truncated'];
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Parmi les slugs proposés par l'AUTRE site, ceux qui existent déjà ici.
+	 *
+	 * @param array<string,string[]> $slugs_by_type Type => slugs.
+	 * @return array<string,array{count:int,samples:string[],type_missing:bool}>
+	 */
+	public static function conflicts( array $slugs_by_type ): array {
+		global $wpdb;
+		$out = array();
+		foreach ( $slugs_by_type as $type => $slugs ) {
+			$type  = sanitize_key( (string) $type );
+			$slugs = array_values( array_unique( array_filter( array_map( 'sanitize_title', (array) $slugs ) ) ) );
+			if ( '' === $type || ! $slugs ) {
+				continue;
+			}
+			if ( ! post_type_exists( $type ) ) {
+				$out[ $type ] = array(
+					'count'        => 0,
+					'samples'      => array(),
+					'type_missing' => true,
+				);
+				continue;
+			}
+			$found = array();
+			foreach ( array_chunk( $slugs, 200 ) as $chunk ) {
+				$ph = implode( ',', array_fill( 0, count( $chunk ), '%s' ) );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above, read-only.
+				$rows = $wpdb->get_col( $wpdb->prepare( "SELECT post_name FROM {$wpdb->posts} WHERE post_type = %s AND post_status <> 'trash' AND post_name IN ($ph)", array_merge( array( $type ), $chunk ) ) );
+				foreach ( (array) $rows as $name ) {
+					$found[ (string) $name ] = true;
+				}
+			}
+			$out[ $type ] = array(
+				'count'        => count( $found ),
+				'samples'      => array_slice( array_keys( $found ), 0, 5 ),
+				'type_missing' => false,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Analyse d'un fichier d'export AVANT son import (Lite) : ce qu'il contient, et
+	 * ce que l'import — qui n'écrase jamais, il AJOUTE — ferait sur ce site.
+	 *
+	 * @param array<string,mixed> $data Charge décodée du fichier.
+	 * @return array<string,mixed>
+	 */
+	public static function analyze_export( array $data ): array {
+		$items = isset( $data['items'] ) && is_array( $data['items'] ) ? $data['items'] : array();
+
+		$counts   = array();
+		$builders = array();
+		$slugs    = array();
+		$taxes    = array();
+		foreach ( $items as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$type            = sanitize_key( (string) ( $item['type'] ?? 'post' ) );
+			$counts[ $type ] = ( $counts[ $type ] ?? 0 ) + 1;
+			if ( ! empty( $item['slug'] ) ) {
+				$slugs[ $type ][] = (string) $item['slug'];
+			}
+			$meta = isset( $item['meta'] ) && is_array( $item['meta'] ) ? $item['meta'] : array();
+			foreach ( self::BUILDERS as $id => $b ) {
+				if ( ! array_key_exists( $b['key'], $meta ) ) {
+					continue;
+				}
+				if ( null !== $b['value'] ) {
+					$first = is_array( $meta[ $b['key'] ] ) ? ( $meta[ $b['key'] ][0] ?? '' ) : $meta[ $b['key'] ];
+					if ( (string) $first !== $b['value'] ) {
+						continue;
+					}
+				}
+				$builders[ $id ] = ( $builders[ $id ] ?? 0 ) + 1;
+			}
+			foreach ( array_keys( (array) ( $item['terms'] ?? array() ) ) as $tax ) {
+				$taxes[ sanitize_key( (string) $tax ) ] = true;
+			}
+		}
+		foreach ( array_keys( (array) ( $data['taxonomies'] ?? array() ) ) as $tax ) {
+			$taxes[ sanitize_key( (string) $tax ) ] = true;
+		}
+
+		$missing_types = array();
+		foreach ( array_keys( $counts ) as $type ) {
+			if ( ! post_type_exists( $type ) ) {
+				$missing_types[] = $type;
+			}
+		}
+		$missing_taxes = array();
+		foreach ( array_keys( $taxes ) as $tax ) {
+			if ( '' !== $tax && ! taxonomy_exists( $tax ) ) {
+				$missing_taxes[] = $tax;
+			}
+		}
+
+		return array(
+			'source'        => (string) ( $data['source_url'] ?? '' ),
+			'counts'        => $counts,
+			'builders'      => $builders,
+			'blocks'        => isset( $data['blocks'] ) && is_array( $data['blocks'] ) ? count( $data['blocks'] ) : 0,
+			'conflicts'     => self::conflicts( $slugs ),
+			'missing_types' => $missing_types,
+			'missing_taxes' => $missing_taxes,
+			'builders_here' => self::builders_available(),
+		);
+	}
+
+	/**
+	 * Ce que l'analyse d'un fichier DIT, en phrases : le rapport que lit l'humain.
+	 *
+	 * Chaque ligne est `info` (ce qui sera fait), `warn` (ce qui mérite un coup
+	 * d'œil avant de cliquer) ou `ok`. Rien ne bloque : le rapport informe, la
+	 * décision reste à l'utilisateur.
+	 *
+	 * @param array<string,mixed> $a Résultat de analyze_export().
+	 * @return array<int,array{level:string,text:string}>
+	 */
+	public static function export_findings( array $a ): array {
+		$out = array();
+
+		$parts = array();
+		foreach ( (array) $a['counts'] as $type => $n ) {
+			$parts[] = sprintf( '%d %s', $n, self::type_label( (string) $type ) );
+		}
+		if ( $parts ) {
+			$out[] = array(
+				'level' => 'info',
+				/* translators: %s: list such as "12 Posts, 3 Pages". */
+				'text'  => sprintf( __( 'The file contains %s.', 'wpmove-migration-connector' ), implode( ', ', $parts ) ),
+			);
+		}
+		if ( ! empty( $a['blocks'] ) ) {
+			$out[] = array(
+				'level' => 'info',
+				/* translators: %d: number of reusable blocks. */
+				'text'  => sprintf( _n( '%d reusable block will be created, and the contents that use it re-linked to it.', '%d reusable blocks will be created, and the contents that use them re-linked to them.', (int) $a['blocks'], 'wpmove-migration-connector' ), (int) $a['blocks'] ),
+			);
+		}
+
+		$dups = 0;
+		foreach ( (array) $a['conflicts'] as $c ) {
+			$dups += (int) $c['count'];
+		}
+		if ( $dups > 0 ) {
+			$samples = array();
+			foreach ( (array) $a['conflicts'] as $c ) {
+				$samples = array_merge( $samples, (array) $c['samples'] );
+			}
+			$out[] = array(
+				'level' => 'warn',
+				/* translators: 1: number of contents, 2: example addresses. */
+				'text'  => sprintf( _n( '%1$d item has the same address as content already on this site (%2$s). The import only adds: it will be created again as a duplicate.', '%1$d items have the same address as content already on this site (%2$s). The import only adds: they will be created again as duplicates.', $dups, 'wpmove-migration-connector' ), $dups, implode( ', ', array_slice( $samples, 0, 3 ) ) ),
+			);
+		}
+		if ( ! empty( $a['missing_types'] ) ) {
+			$out[] = array(
+				'level' => 'warn',
+				/* translators: %s: list of content type slugs. */
+				'text'  => sprintf( __( 'Content type(s) not registered on this site: %s. Their items will be imported as ordinary posts.', 'wpmove-migration-connector' ), implode( ', ', (array) $a['missing_types'] ) ),
+			);
+		}
+		if ( ! empty( $a['missing_taxes'] ) ) {
+			$out[] = array(
+				'level' => 'warn',
+				/* translators: %s: list of taxonomy slugs. */
+				'text'  => sprintf( __( 'Taxonomy not registered on this site: %s. Its terms will not be assigned.', 'wpmove-migration-connector' ), implode( ', ', (array) $a['missing_taxes'] ) ),
+			);
+		}
+		foreach ( (array) $a['builders'] as $id => $n ) {
+			$label = self::BUILDERS[ $id ]['label'] ?? $id;
+			if ( empty( $a['builders_here'][ $id ] ) ) {
+				$out[] = array(
+					'level' => 'warn',
+					/* translators: 1: number of contents, 2: page builder name. */
+					'text'  => sprintf( __( '%1$d item(s) are built with %2$s, which is not active on this site: the layout will be imported but not displayed until it is.', 'wpmove-migration-connector' ), (int) $n, $label ),
+				);
+			} else {
+				$out[] = array(
+					'level' => 'ok',
+					/* translators: 1: number of contents, 2: page builder name. */
+					'text'  => sprintf( __( '%1$d item(s) are built with %2$s — active here, their layout will be kept.', 'wpmove-migration-connector' ), (int) $n, $label ),
+				);
+			}
+		}
+		if ( 0 === $dups && empty( $a['missing_types'] ) && empty( $a['missing_taxes'] ) ) {
+			$out[] = array(
+				'level' => 'ok',
+				'text'  => __( 'No conflict detected with the content already on this site.', 'wpmove-migration-connector' ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Libellé lisible d'un type, ou son slug s'il n'existe pas ici.
+	 */
+	public static function type_label( string $type ): string {
+		$obj = get_post_type_object( $type );
+		return $obj ? (string) $obj->label : $type;
+	}
+
+	/**
+	 * Quels builders ce site sait-il rendre ? Un layout Elementor importé sur un
+	 * site où Elementor n'est pas ACTIF est perdu sans un mot (piège n°3 de
+	 * CLAUDE.md § Connector — `is-installed` ne dit pas « actif »).
+	 *
+	 * @return array<string,bool>
+	 */
+	public static function builders_available(): array {
+		return array(
+			'elementor' => defined( 'ELEMENTOR_VERSION' ),
+			'divi'      => defined( 'ET_BUILDER_VERSION' ) || 'Divi' === get_template() || function_exists( 'et_setup_theme' ),
+			'beaver'    => class_exists( 'FLBuilder' ),
+		);
+	}
+
+	/**
+	 * Types réels du site, avec ce qui décide s'ils sont lisibles par REST.
+	 *
+	 * @return array<string,array{label:string,show_in_rest:bool,rest_base:string}>
+	 */
+	public static function describe_types(): array {
+		$out = array();
+		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $type ) {
+			$out[ $type->name ] = array(
+				'label'        => (string) $type->label,
+				'show_in_rest' => ! empty( $type->show_in_rest ),
+				'rest_base'    => (string) ( $type->rest_base ?: $type->name ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Types et taxonomies publics sans `show_in_rest`, et dont la migration par
+	 * REST est donc impossible sans l'opt-in de WPMVC_Rest_Exposure.
+	 *
+	 * @param string[] $selected Types choisis : une taxonomie n'est signalée que
+	 *                           si elle s'applique à l'un d'eux.
+	 * @return array{post_types:string[],taxonomies:string[]}
+	 */
+	private static function unexposed( array $selected ): array {
+		$out = array(
+			'post_types' => array(),
+			'taxonomies' => array(),
+		);
+		if ( ! class_exists( 'WPMVC_Rest_Exposure' ) ) {
+			return $out;
+		}
+		foreach ( array_keys( WPMVC_Rest_Exposure::discover_post_types() ) as $type ) {
+			// Déjà coché = exposé (le filtre s'applique à l'enregistrement) : plus un
+			// problème, même si la carte le garde listé pour pouvoir le décocher.
+			if ( ! in_array( $type, WPMVC_Rest_Exposure::get_opted_in_types(), true ) ) {
+				$out['post_types'][] = $type;
+			}
+		}
+		foreach ( WPMVC_Rest_Exposure::discover() as $tax ) {
+			if ( in_array( $tax['name'], WPMVC_Rest_Exposure::get_opted_in(), true ) ) {
+				continue;
+			}
+			if ( array_intersect( (array) $tax['object_type'], $selected ) ) {
+				$out['taxonomies'][] = $tax['name'];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * @param string[] $types Types demandés.
+	 * @return string[] Ceux qui existent ici.
+	 */
+	private static function existing_types( array $types ): array {
+		$out = array();
+		foreach ( $types as $type ) {
+			$type = sanitize_key( (string) $type );
+			if ( '' !== $type && 'attachment' !== $type && post_type_exists( $type ) ) {
+				$out[ $type ] = $type;
+			}
+		}
+		return array_values( $out );
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private static function statuses( string $status ): array {
+		$status = sanitize_key( $status );
+		if ( '' === $status || 'any' === $status ) {
+			return self::STATUSES;
+		}
+		return array( $status );
+	}
+
+	private static function count_type( string $type, array $statuses ): int {
+		global $wpdb;
+		$ph = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above, read-only.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ($ph)", array_merge( array( $type ), $statuses ) ) );
+	}
+
+	private static function count_media(): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- read-only count.
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_status = 'inherit'" );
+	}
+
+	/**
+	 * @param string[] $types    Types concernés.
+	 * @param string[] $statuses Statuts retenus.
+	 */
+	private static function count_comments( array $types, array $statuses ): int {
+		global $wpdb;
+		if ( ! $types ) {
+			return 0;
+		}
+		$tph = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		$sph = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		// Approuvés et en attente seulement : ce que la migration transporte (spam et corbeille restent).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above, read-only.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->comments} c INNER JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID WHERE c.comment_approved IN ('0','1') AND c.comment_type IN ('comment','') AND p.post_type IN ($tph) AND p.post_status IN ($sph)", array_merge( $types, $statuses ) ) );
+	}
+
+	/**
+	 * @param string[] $types    Types concernés.
+	 * @param string[] $statuses Statuts retenus.
+	 * @return array<string,int>
+	 */
+	private static function count_builders( array $types, array $statuses ): array {
+		global $wpdb;
+		$out = array();
+		if ( ! $types ) {
+			return $out;
+		}
+		$tph = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		$sph = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		foreach ( self::BUILDERS as $id => $b ) {
+			$sql  = "SELECT COUNT(DISTINCT pm.post_id) FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND p.post_type IN ($tph) AND p.post_status IN ($sph)";
+			$args = array_merge( array( $b['key'] ), $types, $statuses );
+			if ( null !== $b['value'] ) {
+				$sql   .= ' AND pm.meta_value = %s';
+				$args[] = $b['value'];
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above, read-only.
+			$n = (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+			if ( $n > 0 ) {
+				$out[ $id ] = $n;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Contenus qui référencent un bloc réutilisable (`<!-- wp:block {"ref":N} -->`).
+	 *
+	 * @param string[] $types    Types concernés.
+	 * @param string[] $statuses Statuts retenus.
+	 */
+	private static function count_reusable_refs( array $types, array $statuses ): int {
+		global $wpdb;
+		if ( ! $types ) {
+			return 0;
+		}
+		$tph  = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		$sph  = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		$like = '%' . $wpdb->esc_like( '<!-- wp:block {"ref":' ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above, read-only.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_content LIKE %s AND post_type IN ($tph) AND post_status IN ($sph)", array_merge( array( $like ), $types, $statuses ) ) );
+	}
+
+	/**
+	 * @param string[] $statuses Statuts retenus.
+	 * @return array{slugs:string[],truncated:bool}
+	 */
+	private static function slugs_of( string $type, array $statuses ): array {
+		global $wpdb;
+		$ph = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above, read-only.
+		$rows = $wpdb->get_col( $wpdb->prepare( "SELECT post_name FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ($ph) AND post_name <> '' ORDER BY ID ASC LIMIT %d", array_merge( array( $type ), $statuses, array( self::SLUG_CAP + 1 ) ) ) );
+		$rows = array_map( 'strval', (array) $rows );
+		return array(
+			'slugs'     => array_slice( $rows, 0, self::SLUG_CAP ),
+			'truncated' => count( $rows ) > self::SLUG_CAP,
+		);
+	}
+}

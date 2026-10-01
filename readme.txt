@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.9
+Stable tag: 2.1.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.10 =
+* New: pre-import report. Choosing an export file now shows, under it, what the file contains and what the import would do on THIS site: how many items already exist here under the same address (the import only adds, so they would be created again as duplicates), content types or taxonomies this site does not have, page-builder layouts (Elementor, Divi, Beaver Builder) whose builder is not active here, reusable blocks that will be created. Nothing is written, and the file is not kept.
+* New: the receiver endpoint gains `GET|POST /wpmvc/v1/preflight` (announced as `preflight` by `/ping`, administrator only): an exact, read-only analysis of this site — counts by content type, media, comments, page builders, reusable blocks, content types and taxonomies not exposed to the REST API — used by wpmove.app and by the Premium plugin to build their pre-migration report.
 
 = 2.1.9 =
 * New: the "Taxonomy REST visibility" setting becomes "REST API visibility" and also covers custom post types registered without REST API support — the same opt-in, per type, with the same caveat (an exposed type becomes readable through this site's public REST API).

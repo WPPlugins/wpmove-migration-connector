@@ -463,3 +463,37 @@
 	display: flex;
 	justify-content: center;
 }
+
+/* ── Pre-migration report (one line per finding) ── */
+.wpmvc-preflight {
+	margin: 10px 0 0;
+}
+
+.wpmvc-finding {
+	margin: 0 0 6px;
+	padding: 8px 12px;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--wpmvc-ink);
+	background: #f7f7fb;
+	border-left: 3px solid var(--wpmvc-border);
+	border-radius: 4px;
+}
+
+.wpmvc-finding--warn {
+	color: #8A5A00;
+	background: #FFFBEB;
+	border-left-color: #D97706;
+}
+
+.wpmvc-finding--ok {
+	color: #166534;
+	background: #F0FDF4;
+	border-left-color: var(--wpmvc-green);
+}
+
+.wpmvc-finding--error {
+	color: #991B1B;
+	background: #FEF2F2;
+	border-left-color: var(--wpmvc-red);
+}

@@ -137,6 +137,38 @@
 		reader.readAsText( file );
 	} );
 
+	/* ── Pre-migration report: what a file / a migration will do, in plain lines ── */
+	function renderFindings( $box, findings ) {
+		$box.empty().removeClass( 'wpmvc-hidden' );
+		( findings || [] ).forEach( function ( f ) {
+			$box.append( $( '<div class="wpmvc-finding"></div>' ).addClass( 'wpmvc-finding--' + f.level ).text( f.text ) );
+		} );
+	}
+
+	/* Analyse the chosen export file against THIS site (read-only, nothing is created). */
+	$( '#wpmvc_import_file' ).on( 'change', function () {
+		var $box = $( '#wpmvc-import-report' ).addClass( 'wpmvc-hidden' ).empty();
+		var file = this.files[ 0 ];
+		if ( ! file ) {
+			return;
+		}
+		var fd = new FormData();
+		fd.append( 'action', 'wpmvc_import_preflight' );
+		fd.append( 'nonce', WPMVCAdmin.nonce );
+		fd.append( 'file', file );
+		$.ajax( {
+			url: WPMVCAdmin.ajax_url,
+			method: 'POST',
+			data: fd,
+			processData: false,
+			contentType: false
+		} ).done( function ( resp ) {
+			if ( resp.success ) {
+				renderFindings( $box, resp.data.findings );
+			}
+		} );
+	} );
+
 	/* ── Free: import from an uploaded file ── */
 	$( '#wpmvc-import' ).on( 'click', function () {
 		var file = $( '#wpmvc_import_file' )[ 0 ].files[ 0 ];

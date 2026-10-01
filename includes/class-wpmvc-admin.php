@@ -25,6 +25,7 @@ class WPMVC_Admin {
 		add_action( 'wp_ajax_wpmvc_export', array( $this, 'ajax_export' ) );
 		add_action( 'wp_ajax_wpmvc_import', array( $this, 'ajax_import' ) );
 		add_action( 'wp_ajax_wpmvc_save_rest_exposure', array( $this, 'ajax_save_rest_exposure' ) );
+		add_action( 'wp_ajax_wpmvc_import_preflight', array( $this, 'ajax_import_preflight' ) );
 	}
 
 	public function register_menu(): void {
@@ -180,6 +181,7 @@ class WPMVC_Admin {
 						<label class="wpmvc-label" for="wpmvc_import_file"><?php esc_html_e( 'Export file (.json)', 'wpmove-migration-connector' ); ?></label>
 						<input type="file" id="wpmvc_import_file" class="wpmvc-file" accept=".json,application/json">
 						<p class="wpmvc-key-info wpmvc-hidden" id="wpmvc-import-preview"></p>
+						<div class="wpmvc-preflight wpmvc-hidden" id="wpmvc-import-report" aria-live="polite"></div>
 					</div>
 					<div class="wpmvc-field">
 						<span class="wpmvc-label"><?php esc_html_e( 'Import these types', 'wpmove-migration-connector' ); ?></span>
@@ -274,6 +276,35 @@ class WPMVC_Admin {
 			wp_send_json_error( array( 'message' => $result['message'] ?? __( 'Import failed.', 'wpmove-migration-connector' ) ) );
 		}
 		wp_send_json_success( $result );
+	}
+
+	/**
+	 * Rapport pré-import d'un fichier : ce qu'il contient et ce que l'import ferait
+	 * ICI (conflits d'adresse, types ou taxonomies absents, builders non actifs).
+	 * Lecture seule — rien n'est créé, le fichier n'est pas conservé.
+	 */
+	public function ajax_import_preflight(): void {
+		$this->guard();
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		if ( empty( $_FILES['file']['tmp_name'] ) || ! is_uploaded_file( sanitize_text_field( wp_unslash( $_FILES['file']['tmp_name'] ) ) ) ) {
+			wp_send_json_error( array( 'message' => __( 'No file was uploaded.', 'wpmove-migration-connector' ) ) );
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		$tmp = sanitize_text_field( wp_unslash( $_FILES['file']['tmp_name'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		$size = isset( $_FILES['file']['size'] ) ? (int) $_FILES['file']['size'] : 0;
+		if ( $size <= 0 || $size > 32 * MB_IN_BYTES ) {
+			wp_send_json_error( array( 'message' => __( 'The file is empty or too large (32 MB max).', 'wpmove-migration-connector' ) ) );
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a freshly uploaded temp file, not a remote/WP-managed path.
+		$raw  = file_get_contents( $tmp );
+		$data = is_string( $raw ) ? json_decode( $raw, true ) : null;
+		if ( ! is_array( $data ) || ( $data['format'] ?? '' ) !== WPMVC_Portable::FORMAT ) {
+			wp_send_json_error( array( 'message' => __( 'This is not a valid WPMove Migration Connector export file.', 'wpmove-migration-connector' ) ) );
+		}
+
+		wp_send_json_success( array( 'findings' => WPMVC_Preflight::export_findings( WPMVC_Preflight::analyze_export( $data ) ) ) );
 	}
 
 	/**

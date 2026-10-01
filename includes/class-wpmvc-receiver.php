@@ -25,7 +25,7 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write' );
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'preflight' );
 
 	public function __construct() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -61,6 +61,33 @@ class WPMVC_Receiver {
 					'resolved' => array(
 						'type'    => 'boolean',
 						'default' => false,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_REST,
+			'/preflight',
+			array(
+				'methods'             => array( WP_REST_Server::READABLE, WP_REST_Server::CREATABLE ),
+				'callback'            => array( $this, 'handle_preflight' ),
+				'permission_callback' => array( $this, 'can_run_preflight' ),
+				'args'                => array(
+					'types'         => array(
+						'type'    => 'array',
+						'default' => array( 'post', 'page' ),
+					),
+					'status'        => array(
+						'type'    => 'string',
+						'default' => 'any',
+					),
+					'include_slugs' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+					'slugs'         => array(
+						'type' => 'object',
 					),
 				),
 			)
@@ -222,6 +249,47 @@ class WPMVC_Receiver {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Administrateur seulement : le rapport décrit tout le contenu du site, brouillons
+	 * et contenus privés compris — rien qu'un simple éditeur ait à connaître.
+	 */
+	public function can_run_preflight() {
+		$allowed = $this->can_use_receiver();
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return new WP_Error(
+				'wpmvc_forbidden',
+				__( 'The pre-migration report requires an administrator account.', 'wpmove-migration-connector' ),
+				array( 'status' => 403 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Rapport pré-migration de CE site (lecture seule).
+	 *
+	 * GET : l'analyse, avec ou sans la liste des slugs (`include_slugs`).
+	 * POST : la même, plus `conflicts` — parmi les `slugs` fournis par l'autre site,
+	 * ceux qui existent déjà ici. C'est la seule façon d'avoir des conflits EXACTS
+	 * sans une requête REST par contenu.
+	 */
+	public function handle_preflight( WP_REST_Request $request ): WP_REST_Response {
+		$types  = array_map( 'sanitize_key', (array) $request->get_param( 'types' ) );
+		$status = sanitize_key( (string) $request->get_param( 'status' ) );
+		$report = WPMVC_Preflight::analyze_site( $types, '' === $status ? 'any' : $status, (bool) $request->get_param( 'include_slugs' ) );
+
+		$slugs = $request->get_param( 'slugs' );
+		if ( is_array( $slugs ) && $slugs ) {
+			$report['conflicts'] = WPMVC_Preflight::conflicts( $slugs );
+		}
+
+		$report['ok'] = true;
+		return new WP_REST_Response( $report, 200 );
 	}
 
 	/**
