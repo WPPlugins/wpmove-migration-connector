@@ -420,6 +420,55 @@
 	white-space: nowrap;
 }
 
+/* ── Lite: modal wrapper for the upsell popin ── */
+.wpmvc-modal-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgba(16, 18, 40, .55);
+}
+
+.wpmvc-modal {
+	position: relative;
+	width: 100%;
+	max-width: 720px;
+	max-height: 85vh;
+	display: flex;
+	flex-direction: column;
+	background: #fff;
+	border-radius: 16px;
+	box-shadow: 0 20px 60px rgba(16, 18, 40, .35);
+	padding: 24px;
+}
+
+.wpmvc-modal h3 {
+	margin: 0 0 16px;
+	font-size: 18px;
+	color: var(--wpmvc-ink);
+}
+
+.wpmvc-modal__close {
+	position: absolute;
+	top: 16px;
+	right: 16px;
+	display: inline-flex;
+	padding: 6px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--wpmvc-muted);
+	cursor: pointer;
+}
+
+.wpmvc-modal__close:hover {
+	background: #f1f1f7;
+	color: var(--wpmvc-ink);
+}
+
 /* ── Lite: premium upsell popin ── */
 .wpmvc-upsell {
 	max-width: 520px;
