@@ -215,7 +215,13 @@
 
 	function renderRail() {
 		var m       = mode();
-		var running = ! visible( $( '#wpmvc-config' ) );
+		// Le formulaire reste masqué APRÈS la fin, jusqu'au clic sur « Retour » :
+		// c'est ce bouton, affiché seulement en fin de run, qui distingue « en
+		// cours » de « terminé » — sinon le récapitulatif annonçait une migration
+		// en cours alors qu'elle était finie.
+		var hidden   = ! visible( $( '#wpmvc-config' ) );
+		var finished = hidden && visible( $( '#wpmvc-back' ) );
+		var running  = hidden && ! finished;
 		var self    = host( cfg.home_url );
 		var remote  = host( $( '#wpmvc_remote_url' ).val() );
 		var remoteV = remote ? esc( remote ) : '<span class="wpmvc-recap__empty">' + esc( t.not_set ) + '</span>';
@@ -274,6 +280,8 @@
 		var note = '';
 		if ( running ) {
 			note = t.running;
+		} else if ( finished ) {
+			note = ''; // Le bilan est dans la carte Progression ; rien à lancer d'ici.
 		} else if ( 'export' === m ) {
 			$actions.append( proxy( $( '#wpmvc-export' ), 'wpmvc-btn--primary wpmvc-btn--block' ) );
 			note = t.note_export;
