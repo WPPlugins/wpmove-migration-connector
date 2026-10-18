@@ -274,6 +274,20 @@
 		if ( opts.length ) {
 			html += row( t.options, chips( opts ) );
 		}
+		// Réglages du site (lot A, Premium) : ils modifient la cible elle-même —
+		// ligne à part, en ambre, comme dans l'app wpmove.app.
+		if ( premium ) {
+			var site = [];
+			if ( $( '#wpmvc_site_identity' ).is( ':checked' ) ) {
+				site.push( t.site_identity );
+			}
+			if ( $( '#wpmvc_site_general' ).is( ':checked' ) ) {
+				site.push( t.site_general );
+			}
+			if ( site.length ) {
+				html += row( t.site, chips( site ).replace( /wpmvc-chip"/g, 'wpmvc-chip wpmvc-chip--warn"' ) );
+			}
+		}
 		$rail.find( '.wpmvc-recap' ).html( html );
 
 		var $actions = $rail.find( '.wpmvc-rail__actions' ).empty();

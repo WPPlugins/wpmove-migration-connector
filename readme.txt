@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.13
+Stable tag: 2.1.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.14 =
+* New: export files now carry the source site's settings — homepage, posts page, site icon and logo, title, tagline, language, timezone, date formats. At import, two boxes (off by default) apply them to this site: the homepage is matched to the page imported from the same file, or found by its address and title; the icon and logo are applied only if the same file is already in this site's library. Never the site address, the admin email, the theme or plugins.
+* New: the pre-import report says when a file carries site settings.
 
 = 2.1.13 =
 * Fix: once a migration had finished, the summary column still said a migration was running (until "Back" was clicked). It now shows nothing to launch, the results being in the Progress card.

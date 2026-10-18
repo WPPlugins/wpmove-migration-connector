@@ -1646,3 +1646,9 @@
 .wpmvc-wrap .wpmvc-row select.wpmvc-input {
 	max-width: none;
 }
+
+/* Réglages du site : modifient la cible elle-même — ambre, pas indigo. */
+.wpmvc-chip--warn {
+	background: #fef3c7;
+	color: #92400e;
+}

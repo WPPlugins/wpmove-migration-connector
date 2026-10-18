@@ -116,6 +116,9 @@ class WPMVC_Admin {
 					'options'       => __( 'Options', 'wpmove-migration-connector' ),
 					'not_set'       => __( 'Not set yet', 'wpmove-migration-connector' ),
 					'status'        => __( 'Status', 'wpmove-migration-connector' ),
+					'site'          => __( 'Site', 'wpmove-migration-connector' ),
+					'site_identity' => __( 'Homepage and identity', 'wpmove-migration-connector' ),
+					'site_general'  => __( 'General settings', 'wpmove-migration-connector' ),
 					'taxonomies'    => __( 'Taxonomies', 'wpmove-migration-connector' ),
 					'skip_existing' => __( 'Skip existing', 'wpmove-migration-connector' ),
 					'comments'      => __( 'Comments', 'wpmove-migration-connector' ),
@@ -249,6 +252,12 @@ class WPMVC_Admin {
 						<label class="wpmvc-check"><input type="checkbox" class="wpmvc-imp-ptype" value="<?php echo esc_attr( $pt->name ); ?>" checked> <?php echo esc_html( $pt->label ); ?></label>
 						<?php endforeach; ?>
 					</div>
+					<div class="wpmvc-field">
+						<span class="wpmvc-label"><?php esc_html_e( 'Site settings', 'wpmove-migration-connector' ); ?></span>
+						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_identity"> <?php esc_html_e( 'Homepage and identity (homepage, posts page, site icon and logo)', 'wpmove-migration-connector' ); ?></label>
+						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_general"> <?php esc_html_e( 'General settings (title, tagline, language, timezone, date formats)', 'wpmove-migration-connector' ); ?></label>
+						<p class="wpmvc-hint"><?php esc_html_e( 'Off by default: they replace this site’s own settings. The file carries no media, so the site icon and logo are only applied if the same file is already in this site’s library.', 'wpmove-migration-connector' ); ?></p>
+					</div>
 					<p class="wpmvc-hint"><?php esc_html_e( 'Items are added as new posts — nothing on this site is overwritten or deleted. If the export included the taxonomy structure, all terms are recreated before posts are imported.', 'wpmove-migration-connector' ); ?></p>
 					<button type="button" class="wpmvc-btn wpmvc-btn--primary wpmvc-btn--lg" id="wpmvc-import"><?php esc_html_e( 'Import file', 'wpmove-migration-connector' ); ?></button>
 				</div>
@@ -331,7 +340,16 @@ class WPMVC_Admin {
 			wp_send_json_error( array( 'message' => __( 'This is not a valid WPMove Migration Connector export file.', 'wpmove-migration-connector' ) ) );
 		}
 
-		$result = WPMVC_Portable::import( $data, $this->post_types() );
+		$result = WPMVC_Portable::import(
+			$data,
+			$this->post_types(),
+			array(
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+				'identity' => ! empty( $_POST['site_identity'] ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+				'general'  => ! empty( $_POST['site_general'] ),
+			)
+		);
 		if ( empty( $result['ok'] ) ) {
 			wp_send_json_error( array( 'message' => $result['message'] ?? __( 'Import failed.', 'wpmove-migration-connector' ) ) );
 		}
@@ -364,7 +382,20 @@ class WPMVC_Admin {
 			wp_send_json_error( array( 'message' => __( 'This is not a valid WPMove Migration Connector export file.', 'wpmove-migration-connector' ) ) );
 		}
 
-		wp_send_json_success( array( 'findings' => WPMVC_Preflight::export_findings( WPMVC_Preflight::analyze_export( $data ) ) ) );
+		$findings = WPMVC_Preflight::export_findings( WPMVC_Preflight::analyze_export( $data ) );
+		if ( ! empty( $data['settings']['values'] ) ) {
+			$title      = (string) ( $data['settings']['values']['title'] ?? '' );
+			$home       = (string) ( $data['settings']['refs']['page_on_front']['title'] ?? '' );
+			$findings[] = array(
+				'level' => 'info',
+				'text'  => '' !== $home
+					/* translators: 1: site title in the file, 2: homepage title in the file. */
+					? sprintf( __( 'The file also carries the site settings of “%1$s” (homepage: “%2$s”). Tick “Site settings” below to apply them here — off by default.', 'wpmove-migration-connector' ), $title, $home )
+					/* translators: %s: site title in the file. */
+					: sprintf( __( 'The file also carries the site settings of “%s”. Tick “Site settings” below to apply them here — off by default.', 'wpmove-migration-connector' ), $title ),
+			);
+		}
+		wp_send_json_success( array( 'findings' => $findings ) );
 	}
 
 	/**

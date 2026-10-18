@@ -27,9 +27,10 @@ class WPMVC_Portable {
 
 	/**
 	 * Export file schema version. 3 adds the optional 'blocks' key (bundled
-	 * reusable Gutenberg blocks referenced by the exported items).
+	 * reusable Gutenberg blocks referenced by the exported items); 4 adds
+	 * 'settings' (site settings, lot A) and each item's `source_id`.
 	 */
-	const FORMAT_VERSION = 3;
+	const FORMAT_VERSION = 4;
 
 	/**
 	 * Build the export payload for the given post types and status.
@@ -90,7 +91,201 @@ class WPMVC_Portable {
 			$payload['blocks'] = $blocks;
 		}
 
+		$settings = self::export_settings();
+		if ( $settings ) {
+			$payload['settings'] = $settings;
+		}
+
 		return $payload;
+	}
+
+	/**
+	 * Site settings carried by the file (lot A). Always exported — a few values,
+	 * no secret: never `url` nor `email`, which are not in the two groups. IDs
+	 * mean nothing on another site, so the pages and media they point to are
+	 * described by what survives a move: slug and title for a page, file name for
+	 * a media. Applying them is opt-in, at import.
+	 *
+	 * @return array{values:array<string,mixed>, refs:array<string,array<string,string>>}|array{}
+	 */
+	private static function export_settings(): array {
+		if ( ! class_exists( 'WPMVC_Site_Settings' ) ) {
+			return array();
+		}
+		$all = WPMVC_Site_Settings::read_local();
+		if ( ! $all ) {
+			return array();
+		}
+		$values = array_intersect_key( $all, array_flip( array_merge( WPMVC_Site_Settings::IDENTITY, WPMVC_Site_Settings::GENERAL ) ) );
+		$refs   = array();
+		foreach ( WPMVC_Site_Settings::ID_FIELDS as $field => $kind ) {
+			$id = (int) ( $values[ $field ] ?? 0 );
+			if ( ! $id ) {
+				continue;
+			}
+			if ( 'post' === $kind ) {
+				$p = get_post( $id );
+				if ( $p ) {
+					$refs[ $field ] = array(
+						'slug'  => $p->post_name,
+						'title' => $p->post_title,
+					);
+				}
+			} else {
+				$url = wp_get_attachment_url( $id );
+				if ( $url ) {
+					$refs[ $field ] = array( 'file' => wp_basename( $url ) );
+				}
+			}
+		}
+		return array(
+			'values' => $values,
+			'refs'   => $refs,
+		);
+	}
+
+	/**
+	 * Apply the file's site settings here (lot A, opt-in). Same plan and same
+	 * writer as the direct modes (WPMVC_Site_Settings). An ID is resolved by the
+	 * page imported from this very file first, then by slug / title on this site;
+	 * a media by file name — the file mode carries no media, so an icon whose
+	 * file is not already here is skipped and said so.
+	 *
+	 * @param array<int,int> $id_map Source post ID → ID created by this import.
+	 * @return array<int,array<string,string>> Import log entries.
+	 */
+	private static function import_settings( array $data, array $want, array $id_map ): array {
+		$label = __( 'Site settings', 'wpmove-migration-connector' );
+		$set   = isset( $data['settings']['values'] ) && is_array( $data['settings']['values'] ) ? $data['settings'] : null;
+		if ( ! $set || ! class_exists( 'WPMVC_Site_Settings' ) ) {
+			return array(
+				array(
+					'status'  => 'error',
+					'title'   => $label,
+					'message' => __( 'This file carries no site settings (it was exported by an older version of the connector).', 'wpmove-migration-connector' ),
+				),
+			);
+		}
+		$src  = (array) $set['values'];
+		$refs = isset( $set['refs'] ) && is_array( $set['refs'] ) ? $set['refs'] : array();
+		$tgt  = WPMVC_Site_Settings::read_local();
+		if ( null === $tgt ) {
+			return array(
+				array(
+					'status'  => 'error',
+					'title'   => $label,
+					'message' => __( 'This site’s settings cannot be read with this account.', 'wpmove-migration-connector' ),
+				),
+			);
+		}
+
+		$resolve = static function ( string $kind, int $source_id ) use ( $src, $refs, $id_map ): ?int {
+			if ( 'post' === $kind && isset( $id_map[ $source_id ] ) ) {
+				return (int) $id_map[ $source_id ];
+			}
+			$ref = null;
+			foreach ( WPMVC_Site_Settings::ID_FIELDS as $field => $k ) {
+				if ( $k === $kind && (int) ( $src[ $field ] ?? 0 ) === $source_id ) {
+					$ref = $refs[ $field ] ?? null;
+					break;
+				}
+			}
+			if ( ! is_array( $ref ) ) {
+				return null;
+			}
+			global $wpdb;
+			if ( 'post' === $kind ) {
+				// Requête sur `name`, jamais get_page_by_path() : il attend le chemin
+				// COMPLET d'une page imbriquée (piège n°4).
+				foreach ( array(
+					'name'  => (string) ( $ref['slug'] ?? '' ),
+					'title' => (string) ( $ref['title'] ?? '' ),
+				) as $by => $value ) {
+					if ( '' === $value ) {
+						continue;
+					}
+					$found = get_posts(
+						array(
+							'post_type'      => 'page',
+							'post_status'    => array( 'publish', 'private', 'draft', 'pending', 'future' ),
+							'posts_per_page' => 1,
+							'fields'         => 'ids',
+							'name'           => 'name' === $by ? $value : '',
+							'title'          => 'title' === $by ? $value : '',
+						)
+					);
+					if ( $found ) {
+						return (int) $found[0];
+					}
+				}
+				return null;
+			}
+			$file = sanitize_file_name( (string) ( $ref['file'] ?? '' ) );
+			if ( '' === $file ) {
+				return null;
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$id = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND ( meta_value = %s OR meta_value LIKE %s ) LIMIT 1",
+					$file,
+					'%/' . $wpdb->esc_like( $file )
+				)
+			);
+			return $id ? (int) $id : null;
+		};
+
+		$plan = WPMVC_Site_Settings::plan( $src, $tgt, $resolve, $want );
+		$log  = array();
+		foreach ( $plan['skipped'] as $field => $why ) {
+			$log[] = array(
+				'status' => 'skipped',
+				'title'  => sprintf(
+					/* translators: 1: setting name, 2: reason. */
+					__( 'Site setting — %1$s: %2$s', 'wpmove-migration-connector' ),
+					WPMVC_Site_Settings::label( $field ),
+					'not-migrated' === $why
+						? __( 'skipped, the page or media it points to is not on this site (the file mode carries no media)', 'wpmove-migration-connector' )
+						: __( 'skipped, it cannot be applied safely', 'wpmove-migration-connector' )
+				),
+			);
+		}
+		if ( ! $plan['changes'] ) {
+			$log[] = array(
+				'status' => 'skipped',
+				'title'  => __( 'Site settings: already identical on this site, nothing changed.', 'wpmove-migration-connector' ),
+			);
+			return $log;
+		}
+		$res = WPMVC_Site_Settings::write( array( 'WPMVC_Site_Settings', 'send_local' ), array_map( static fn( $c ) => $c['to'], $plan['changes'] ) );
+		foreach ( $res['dropped'] as $field => $why ) {
+			$log[] = array(
+				'status'  => 'error',
+				'title'   => WPMVC_Site_Settings::label( $field ),
+				'message' => __( 'refused by this site', 'wpmove-migration-connector' ) . ' — ' . $why,
+			);
+		}
+		if ( ! $res['ok'] ) {
+			$log[] = array(
+				'status'  => 'error',
+				'title'   => $label,
+				'message' => $res['message'],
+			);
+			return $log;
+		}
+		foreach ( $res['written'] as $field => $value ) {
+			if ( isset( WPMVC_Site_Settings::ID_FIELDS[ $field ] ) && $value ) {
+				$shown = 'media' === WPMVC_Site_Settings::ID_FIELDS[ $field ] ? wp_basename( (string) get_attached_file( (int) $value ) ) : get_the_title( (int) $value );
+			} else {
+				$shown = (string) $value;
+			}
+			$log[] = array(
+				'status' => 'migrated',
+				/* translators: 1: setting name, 2: new value. */
+				'title'  => sprintf( __( 'Site setting — %1$s: %2$s', 'wpmove-migration-connector' ), WPMVC_Site_Settings::label( $field ), $shown ),
+			);
+		}
+		return $log;
 	}
 
 	/**
@@ -205,16 +400,17 @@ class WPMVC_Portable {
 	 */
 	private static function export_post( WP_Post $post ): array {
 		return array(
-			'type'     => $post->post_type,
-			'title'    => $post->post_title,
-			'content'  => $post->post_content,
-			'excerpt'  => $post->post_excerpt,
-			'status'   => $post->post_status,
-			'slug'     => $post->post_name,
-			'date'     => $post->post_date,
-			'date_gmt' => $post->post_date_gmt,
-			'meta'     => self::collect_meta( $post->ID ),
-			'terms'    => self::collect_terms( $post ),
+			'source_id' => $post->ID,
+			'type'      => $post->post_type,
+			'title'     => $post->post_title,
+			'content'   => $post->post_content,
+			'excerpt'   => $post->post_excerpt,
+			'status'    => $post->post_status,
+			'slug'      => $post->post_name,
+			'date'      => $post->post_date,
+			'date_gmt'  => $post->post_date_gmt,
+			'meta'      => self::collect_meta( $post->ID ),
+			'terms'     => self::collect_terms( $post ),
 		);
 	}
 
@@ -270,7 +466,7 @@ class WPMVC_Portable {
 	 * @param string[]            $allowed Post types the user chose to import.
 	 * @return array{ok:bool,created:int,skipped:int,errors:int,message?:string,log:array<int,array<string,mixed>>}
 	 */
-	public static function import( array $data, array $allowed ): array {
+	public static function import( array $data, array $allowed, array $want_settings = array() ): array {
 		$items = isset( $data['items'] ) && is_array( $data['items'] ) ? $data['items'] : null;
 		if ( null === $items ) {
 			return array(
@@ -299,6 +495,7 @@ class WPMVC_Portable {
 		$skipped    = 0;
 		$errors     = 0;
 		$log        = array();
+		$id_map     = array(); // ID source → ID créé ici : la page d'accueil importée par CE fichier.
 
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
@@ -325,6 +522,9 @@ class WPMVC_Portable {
 			$result = self::import_post( $item, $type, $source_url, $target_url );
 			if ( $result['ok'] ) {
 				++$created;
+				if ( ! empty( $item['source_id'] ) && ! empty( $result['id'] ) ) {
+					$id_map[ (int) $item['source_id'] ] = (int) $result['id'];
+				}
 				$log[] = array(
 					'status' => 'migrated',
 					'title'  => $result['title'],
@@ -337,6 +537,12 @@ class WPMVC_Portable {
 					'message' => $result['message'],
 				);
 			}
+		}
+
+		// Réglages du site (lot A) : APRÈS les contenus, la page d'accueil pouvant
+		// être une page que ce fichier vient de créer.
+		if ( ! empty( $want_settings['identity'] ) || ! empty( $want_settings['general'] ) ) {
+			$log = array_merge( $log, self::import_settings( $data, $want_settings, $id_map ) );
 		}
 
 		return array(
@@ -539,6 +745,7 @@ class WPMVC_Portable {
 
 		return array(
 			'ok'      => true,
+			'id'      => $post_id,
 			'title'   => $title,
 			'message' => '',
 		);

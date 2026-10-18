@@ -188,6 +188,14 @@
 		checkedValues( '.wpmvc-imp-ptype:checked' ).forEach( function ( t ) {
 			fd.append( 'post_types[]', t );
 		} );
+		// Réglages du site (lot A) : décochés par défaut, envoyés seulement s'ils le
+		// sont — une case absente d'ici serait lue comme décochée par le serveur.
+		if ( $( '#wpmvc_imp_site_identity' ).is( ':checked' ) ) {
+			fd.append( 'site_identity', '1' );
+		}
+		if ( $( '#wpmvc_imp_site_general' ).is( ':checked' ) ) {
+			fd.append( 'site_general', '1' );
+		}
 
 		$.ajax( {
 			url: WPMVCAdmin.ajax_url,
