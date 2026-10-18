@@ -363,18 +363,29 @@ class WPMVC_Receiver {
 	 * devient en base. `date_gmt` seule fait foi — la date locale en est
 	 * dérivée dans le fuseau de CE site ; l'identifiant utilisateur de la source
 	 * ne voyage jamais (il ne désigne personne ici, ou pire, quelqu'un d'autre).
+	 *
+	 * wp_insert_comment() n'applique AUCUN filtre (c'est wp_new_comment() qui
+	 * le fait) : le contenu passe donc ici par wp_kses_post() dès que le compte
+	 * n'a pas `unfiltered_html` — administrateur d'un site de réseau, ou
+	 * DISALLOW_UNFILTERED_HTML — exactement la règle que le cœur applique à un
+	 * article. Auteur, courriel et URL sont assainis dans tous les cas.
 	 */
 	public static function insert_comment( array $comment ): ?int {
 		$gmt   = str_replace( 'T', ' ', (string) ( $comment['date_gmt'] ?? '' ) );
 		$local = '' !== $gmt ? get_date_from_gmt( $gmt ) : current_time( 'mysql' );
 
+		$content = (string) ( $comment['content'] ?? '' );
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$content = wp_kses_post( $content );
+		}
+
 		$id = wp_insert_comment(
 			array(
 				'comment_post_ID'      => (int) ( $comment['post'] ?? 0 ),
-				'comment_content'      => (string) ( $comment['content'] ?? '' ),
-				'comment_author'       => (string) ( $comment['author_name'] ?? '' ),
-				'comment_author_email' => (string) ( $comment['author_email'] ?? '' ),
-				'comment_author_url'   => (string) ( $comment['author_url'] ?? '' ),
+				'comment_content'      => $content,
+				'comment_author'       => sanitize_text_field( (string) ( $comment['author_name'] ?? '' ) ),
+				'comment_author_email' => sanitize_email( (string) ( $comment['author_email'] ?? '' ) ),
+				'comment_author_url'   => esc_url_raw( (string) ( $comment['author_url'] ?? '' ) ),
 				'comment_parent'       => (int) ( $comment['parent'] ?? 0 ),
 				'comment_date'         => $local,
 				'comment_date_gmt'     => '' !== $gmt ? $gmt : get_gmt_from_date( $local ),

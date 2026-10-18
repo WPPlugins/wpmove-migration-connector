@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.11
+Stable tag: 2.1.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,15 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.12 =
+* New: app-style layout, as on wpmove.app — a step sidebar (with your plan and links to your account and help) and a summary column that recaps the mode, the route, the content and the options, with the main action button always in reach.
+* Change: "Import from a file" is now the default mode.
+* Change: mode cards in the same order as the Premium — "Import from a file" before "Export to a file", then "This site is the target" before "This site is the source" (same labels as the Premium).
+* New: refreshed admin screen, aligned with the wpmove.app app — new header, clearer cards, option rows, larger fields and buttons. The WPMove mark replaces the generic menu icon.
+* Fix: the lock icons on the Premium cards are now drawn in CSS instead of an emoji, which some systems rendered as an empty box.
+* Security: comments written by the receiver (`/wpmvc/v1/comments`) are now filtered like post content when the account cannot post unfiltered HTML (multisite site administrators, `DISALLOW_UNFILTERED_HTML`). Author name, email and URL are always sanitized.
+* New: uninstalling the plugin removes its "REST API visibility" choices — unless the Premium build is still installed, as it shares them.
 
 = 2.1.11 =
 * Fix: the "Unlock direct site-to-site migration" popin (shown when clicking a locked Premium card) rendered inline in the page instead of as a centered overlay — the wrapper styling had never been added to this plugin's stylesheet, even though the popin's own content was. Purely visual, no functional impact.

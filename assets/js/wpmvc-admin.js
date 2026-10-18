@@ -32,7 +32,7 @@
 	}
 
 	function mode() {
-		return $( 'input[name="wpmvc_mode"]:checked' ).val() || 'export';
+		return $( 'input[name="wpmvc_mode"]:checked' ).val() || 'import';
 	}
 
 	function checkedValues( selector ) {

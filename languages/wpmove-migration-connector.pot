@@ -2,23 +2,23 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.10\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.12\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-01T20:38:21+00:00\n"
+"POT-Creation-Date: 2026-10-18T13:37:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
 
 #. Plugin Name of the plugin
 #: wpmove-migration-connector.php
-#: includes/class-wpmvc-admin.php:33
-#: includes/class-wpmvc-admin.php:34
-#: includes/class-wpmvc-admin.php:83
+#: includes/class-wpmvc-admin.php:39
+#: includes/class-wpmvc-admin.php:40
+#: includes/class-wpmvc-admin.php:143
 msgid "WPMove Migration Connector"
 msgstr ""
 
@@ -42,254 +42,362 @@ msgstr ""
 msgid "https://wpmove.app"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:56
+#: includes/class-wpmvc-admin.php:62
 msgid "Exporting…"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:57
-#: includes/class-wpmvc-admin.php:175
+#: includes/class-wpmvc-admin.php:63
+#: includes/class-wpmvc-admin.php:235
 msgid "Export to file"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:58
+#: includes/class-wpmvc-admin.php:64
 msgid "Importing…"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:59
-#: includes/class-wpmvc-admin.php:193
+#: includes/class-wpmvc-admin.php:65
+#: includes/class-wpmvc-admin.php:253
 msgid "Import file"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:60
+#: includes/class-wpmvc-admin.php:66
 msgid "Please choose an export file (.json) first."
 msgstr ""
 
 #. translators: %d: number of items written.
-#: includes/class-wpmvc-admin.php:62
+#: includes/class-wpmvc-admin.php:68
 #, php-format
 msgid "Exported %d item(s) to a file."
 msgstr ""
 
 #. translators: 1: created count, 2: skipped count, 3: error count.
-#: includes/class-wpmvc-admin.php:64
+#: includes/class-wpmvc-admin.php:70
 #, php-format
 msgid "Import complete — %1$d added, %2$d skipped, %3$d error(s)."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:65
+#: includes/class-wpmvc-admin.php:71
 msgid "Exported from"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:66
+#: includes/class-wpmvc-admin.php:72
 msgid "on"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:67
+#: includes/class-wpmvc-admin.php:73
 msgid "item(s)"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:68
+#: includes/class-wpmvc-admin.php:74
 msgid "This doesn't look like a WPMove Migration Connector export file."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:84
-msgid "Export this site&#8217;s posts, pages and custom post types to a portable file, or import one exported elsewhere."
+#: includes/class-wpmvc-admin.php:99
+msgid "Migration Connector"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:100
+msgid "Steps"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:101
+msgid "Summary"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:102
-msgid "What do you want to do?"
+msgid "Your wpmove.app account"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:103
+msgid "Help & FAQ"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:104
+msgid "Free"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:105
-msgid "Free — works offline, no account needed"
+msgid "Premium"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:106
+msgid "Active"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:107
+msgid "File mode"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:108
+msgid "Direct migration unlocked."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:109
+msgid "Add your wpmove.app API key to unlock direct migration with media."
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:110
-msgid "Export to a file"
+msgid "Export and import content as a file."
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:111
-msgid "Save this site&#8217;s posts, pages and custom post types to a portable file you can import elsewhere."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:117
-msgid "Import from a file"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:118
-msgid "Add posts, pages and custom post types from a file exported by this plugin. Items are added, never overwritten."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:125
-msgid "Premium — migrate directly between two live sites"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:129
-msgid "Pull into this site"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:130
-msgid "Pull content from a remote source site into this one, media included."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:135
-msgid "Push to a remote site"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:136
-msgid "Push this site&#8217;s content to a remote target site, media included."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:141
-msgid "Direct site-to-site migration with media is a premium feature."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:142
+#: includes/class-wpmvc-admin.php:202
 msgid "See what Premium adds →"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:150
-msgid "Export options"
+#: includes/class-wpmvc-admin.php:112
+msgid "Mode"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:153
-msgid "Post types"
+#: includes/class-wpmvc-admin.php:113
+msgid "Route"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:159
-msgid "Status"
+#: includes/class-wpmvc-admin.php:114
+msgid "File (.json)"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:161
-msgid "Any"
+#: includes/class-wpmvc-admin.php:115
+msgid "Content"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:162
-msgid "Published only"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:163
-msgid "Drafts only"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:168
+#: includes/class-wpmvc-admin.php:116
+#: includes/class-wpmvc-admin.php:228
 msgid "Options"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:171
-msgid "Include full taxonomy structure (all terms with hierarchy and descriptions)"
+#: includes/class-wpmvc-admin.php:117
+msgid "Not set yet"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:174
-msgid "Media files are not included in the file export. Use a wpmove.app account to migrate media between live sites."
+#: includes/class-wpmvc-admin.php:118
+#: includes/class-wpmvc-admin.php:219
+msgid "Status"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:179
-msgid "Import from file"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:181
-msgid "Export file (.json)"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:187
-msgid "Import these types"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:192
-msgid "Items are added as new posts — nothing on this site is overwritten or deleted. If the export included the taxonomy structure, all terms are recreated before posts are imported."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:203
-msgid "Close"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:206
-msgid "Unlock direct site-to-site migration"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:207
-msgid "WPMove Migration Connector Premium migrates content straight between two live WordPress sites — no file to move around, media included."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:209
-msgid "Pull or push directly between two running sites over their REST APIs."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:210
-msgid "Migrate media too — featured images and inline files."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:211
-msgid "Works even when one site can&#8217;t be reached from the internet (localhost, firewall)."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:212
-msgid "Pick specific posts to migrate — no duplicate posts, existing content is updated."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:215
-msgid "See Premium plans"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:257
-#: includes/class-wpmvc-admin.php:291
-msgid "No file was uploaded."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:264
-#: includes/class-wpmvc-admin.php:298
-msgid "The file is empty or too large (32 MB max)."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:271
-#: includes/class-wpmvc-admin.php:304
-msgid "This is not a valid WPMove Migration Connector export file."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:276
-msgid "Import failed."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:322
-msgid "Taxonomy visibility settings saved."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:359
-msgid "REST API visibility"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:360
-msgid "Some content types or taxonomies on this site aren't visible to WPMove because they weren't registered with REST API support. This matters on the site WPMove reads through the REST API: the source for a direct or pull migration, the target for a push."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:361
-msgid "Exposing an item here makes it publicly readable through this site's REST API — not just to WPMove. Only enable what you're comfortable exposing."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:363
-msgid "Content types"
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:374
+#: includes/class-wpmvc-admin.php:119
+#: includes/class-wpmvc-admin.php:434
 msgid "Taxonomies"
 msgstr ""
 
-#. translators: 1: taxonomy label, 2: comma-separated list of post type names it's attached to.
+#: includes/class-wpmvc-admin.php:120
+msgid "Skip existing"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:121
+msgid "Comments"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:122
+msgid "Sync mode"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:123
+msgid "Media (reuse existing)"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:124
+msgid "Media (replace existing)"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:125
+msgid "A migration is running — follow it in the Progress card."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:126
+msgid "The file is downloaded to your computer — nothing is sent to wpmove.app."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:127
+msgid "Items are added, never overwritten."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:128
+msgid "Analyze first to see what will be migrated, skipped or replaced."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:144
+msgid "Export this site&#8217;s posts, pages and custom post types to a portable file, or import one exported elsewhere."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:162
+msgid "What do you want to do?"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:165
+msgid "Free — works offline, no account needed"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:170
+msgid "Import from a file"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:171
+msgid "Add posts, pages and custom post types from a file exported by this plugin. Items are added, never overwritten."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:177
+msgid "Export to a file"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:178
+msgid "Save this site&#8217;s posts, pages and custom post types to a portable file you can import elsewhere."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:185
+msgid "Premium — migrate directly between two live sites"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:189
+msgid "This site is the target"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:190
+msgid "Pull content from a remote source site into this one."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:195
+msgid "This site is the source"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:196
+msgid "Push this site’s content to a remote target site."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:201
+msgid "Direct site-to-site migration with media is a premium feature."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:210
+msgid "Export options"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:213
+msgid "Post types"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:221
+msgid "Any"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:222
+msgid "Published only"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:223
+msgid "Drafts only"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:231
+msgid "Include full taxonomy structure (all terms with hierarchy and descriptions)"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:234
+msgid "Media files are not included in the file export. Use a wpmove.app account to migrate media between live sites."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:239
+msgid "Import from file"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:241
+msgid "Export file (.json)"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:247
+msgid "Import these types"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:252
+msgid "Items are added as new posts — nothing on this site is overwritten or deleted. If the export included the taxonomy structure, all terms are recreated before posts are imported."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:263
+msgid "Close"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:266
+msgid "Unlock direct site-to-site migration"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:267
+msgid "WPMove Migration Connector Premium migrates content straight between two live WordPress sites — no file to move around, media included."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:269
+msgid "Pull or push directly between two running sites over their REST APIs."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:270
+msgid "Migrate media too — featured images and inline files."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:271
+msgid "Works even when one site can&#8217;t be reached from the internet (localhost, firewall)."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:272
+msgid "Pick specific posts to migrate — no duplicate posts, existing content is updated."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:275
+msgid "See Premium plans"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:317
+#: includes/class-wpmvc-admin.php:351
+msgid "No file was uploaded."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:324
+#: includes/class-wpmvc-admin.php:358
+msgid "The file is empty or too large (32 MB max)."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:331
+#: includes/class-wpmvc-admin.php:364
+msgid "This is not a valid WPMove Migration Connector export file."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:336
+msgid "Import failed."
+msgstr ""
+
 #: includes/class-wpmvc-admin.php:382
+msgid "Taxonomy visibility settings saved."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:419
+msgid "REST API visibility"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:420
+msgid "Some content types or taxonomies on this site aren't visible to WPMove because they weren't registered with REST API support. This matters on the site WPMove reads through the REST API: the source for a direct or pull migration, the target for a push."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:421
+msgid "Exposing an item here makes it publicly readable through this site's REST API — not just to WPMove. Only enable what you're comfortable exposing."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:423
+msgid "Content types"
+msgstr ""
+
+#. translators: 1: taxonomy label, 2: comma-separated list of post type names it's attached to.
+#: includes/class-wpmvc-admin.php:442
 #, php-format
 msgid "%1$s — attached to: %2$s"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:391
+#: includes/class-wpmvc-admin.php:451
 msgid "Save"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:399
+#: includes/class-wpmvc-admin.php:459
 msgid "Forbidden."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:419
+#: includes/class-wpmvc-admin.php:479
 msgid "Select at least one post type."
 msgstr ""
 
@@ -371,10 +479,10 @@ msgstr ""
 msgid "The comment could not be written."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:398
+#: includes/class-wpmvc-receiver.php:409
 msgid "Authentication required."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:405
+#: includes/class-wpmvc-receiver.php:416
 msgid "This account cannot edit content on this site."
 msgstr ""

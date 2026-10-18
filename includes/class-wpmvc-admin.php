@@ -16,6 +16,12 @@ defined( 'ABSPATH' ) || exit;
 
 class WPMVC_Admin {
 
+	/**
+	 * Admin menu icon: the WPMove mark (two opposite arrows) as a filled SVG,
+	 * so WordPress can recolour it to match the admin colour scheme.
+	 */
+	const MENU_ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHBhdGggZmlsbD0iYmxhY2siIGQ9Ik0zIDZoMTBWMy41TDE3LjUgNyAxMyAxMC41VjhIM3pNMTcgMTJIN1Y5LjVMMi41IDEzIDcgMTYuNVYxNGgxMHoiLz48L3N2Zz4=';
+
 	private string $hook = '';
 
 	public function __construct() {
@@ -35,7 +41,7 @@ class WPMVC_Admin {
 			'manage_options',
 			'wpmove-migration-connector',
 			array( $this, 'render_page' ),
-			'dashicons-migrate',
+			self::MENU_ICON,
 			71
 		);
 	}
@@ -69,6 +75,60 @@ class WPMVC_Admin {
 				),
 			)
 		);
+		$this->enqueue_shell();
+	}
+
+	/**
+	 * App frame (assets/js/wpmvc-shell.js): step sidebar + summary rail, as on
+	 * wpmove.app. Purely presentational — it reads the form and proxies clicks
+	 * to the real buttons; the page keeps working without it.
+	 */
+	private function enqueue_shell(): void {
+		$fr   = 0 === strpos( get_user_locale(), 'fr' );
+		$base = 'https://wpmove.app/' . ( $fr ? 'fr/' : '' );
+		wp_enqueue_script( 'wpmvc-shell', WPMVC_URL . 'assets/js/wpmvc-shell.js', array( 'jquery', 'wpmvc-admin' ), WPMVC_VERSION, true );
+		wp_localize_script(
+			'wpmvc-shell',
+			'WPMVCShell',
+			array(
+				'premium'     => false,
+				'home_url'    => home_url( '/' ),
+				'account_url' => $base . ( $fr ? 'mon-compte/' : 'my-account/' ),
+				'help_url'    => $base . ( $fr ? 'foire-aux-questions/' : 'faq/' ),
+				'i18n'        => array(
+					'product'       => __( 'Migration Connector', 'wpmove-migration-connector' ),
+					'steps'         => __( 'Steps', 'wpmove-migration-connector' ),
+					'summary'       => __( 'Summary', 'wpmove-migration-connector' ),
+					'account'       => __( 'Your wpmove.app account', 'wpmove-migration-connector' ),
+					'help'          => __( 'Help & FAQ', 'wpmove-migration-connector' ),
+					'free'          => __( 'Free', 'wpmove-migration-connector' ),
+					'premium'       => __( 'Premium', 'wpmove-migration-connector' ),
+					'active'        => __( 'Active', 'wpmove-migration-connector' ),
+					'file_only'     => __( 'File mode', 'wpmove-migration-connector' ),
+					'direct_on'     => __( 'Direct migration unlocked.', 'wpmove-migration-connector' ),
+					'need_key'      => __( 'Add your wpmove.app API key to unlock direct migration with media.', 'wpmove-migration-connector' ),
+					'lite_text'     => __( 'Export and import content as a file.', 'wpmove-migration-connector' ),
+					'upgrade'       => __( 'See what Premium adds →', 'wpmove-migration-connector' ),
+					'mode'          => __( 'Mode', 'wpmove-migration-connector' ),
+					'route'         => __( 'Route', 'wpmove-migration-connector' ),
+					'file'          => __( 'File (.json)', 'wpmove-migration-connector' ),
+					'content'       => __( 'Content', 'wpmove-migration-connector' ),
+					'options'       => __( 'Options', 'wpmove-migration-connector' ),
+					'not_set'       => __( 'Not set yet', 'wpmove-migration-connector' ),
+					'status'        => __( 'Status', 'wpmove-migration-connector' ),
+					'taxonomies'    => __( 'Taxonomies', 'wpmove-migration-connector' ),
+					'skip_existing' => __( 'Skip existing', 'wpmove-migration-connector' ),
+					'comments'      => __( 'Comments', 'wpmove-migration-connector' ),
+					'sync'          => __( 'Sync mode', 'wpmove-migration-connector' ),
+					'media_reuse'   => __( 'Media (reuse existing)', 'wpmove-migration-connector' ),
+					'media_replace' => __( 'Media (replace existing)', 'wpmove-migration-connector' ),
+					'running'       => __( 'A migration is running — follow it in the Progress card.', 'wpmove-migration-connector' ),
+					'note_export'   => __( 'The file is downloaded to your computer — nothing is sent to wpmove.app.', 'wpmove-migration-connector' ),
+					'note_import'   => __( 'Items are added, never overwritten.', 'wpmove-migration-connector' ),
+					'note_direct'   => __( 'Analyze first to see what will be migrated, skipped or replaced.', 'wpmove-migration-connector' ),
+				),
+			)
+		);
 	}
 
 	public function render_page(): void {
@@ -77,7 +137,7 @@ class WPMVC_Admin {
 		<div class="wrap wpmvc-wrap">
 			<div class="wpmvc-head">
 				<span class="wpmvc-head__logo" aria-hidden="true">
-					<svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M4 12h13M12 6l6 6-6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<svg viewBox="0 0 34 34" width="42" height="42" fill="none"><path d="M9 12h11l-3-3M25 22H14l3 3" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 				</span>
 				<div class="wpmvc-head__text">
 					<h1><?php esc_html_e( 'WPMove Migration Connector', 'wpmove-migration-connector' ); ?></h1>
@@ -105,35 +165,35 @@ class WPMVC_Admin {
 						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Free — works offline, no account needed', 'wpmove-migration-connector' ); ?></span>
 						<div class="wpmvc-modes">
 							<label class="wpmvc-mode">
-								<input type="radio" name="wpmvc_mode" value="export" checked>
-								<span class="wpmvc-mode__body">
-									<span class="wpmvc-mode__title"><?php esc_html_e( 'Export to a file', 'wpmove-migration-connector' ); ?></span>
-									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Save this site&#8217;s posts, pages and custom post types to a portable file you can import elsewhere.', 'wpmove-migration-connector' ); ?></span>
-								</span>
-							</label>
-							<label class="wpmvc-mode">
-								<input type="radio" name="wpmvc_mode" value="import">
+								<input type="radio" name="wpmvc_mode" value="import" checked>
 								<span class="wpmvc-mode__body">
 									<span class="wpmvc-mode__title"><?php esc_html_e( 'Import from a file', 'wpmove-migration-connector' ); ?></span>
 									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Add posts, pages and custom post types from a file exported by this plugin. Items are added, never overwritten.', 'wpmove-migration-connector' ); ?></span>
+								</span>
+							</label>
+							<label class="wpmvc-mode">
+								<input type="radio" name="wpmvc_mode" value="export">
+								<span class="wpmvc-mode__body">
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'Export to a file', 'wpmove-migration-connector' ); ?></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Save this site&#8217;s posts, pages and custom post types to a portable file you can import elsewhere.', 'wpmove-migration-connector' ); ?></span>
 								</span>
 							</label>
 						</div>
 					</div>
 
 					<div class="wpmvc-modes-group wpmvc-modes-group--premium">
-						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Premium — migrate directly between two live sites', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true">🔒</span></span>
+						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Premium — migrate directly between two live sites', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true"></span></span>
 						<div class="wpmvc-modes">
 							<button type="button" class="wpmvc-mode wpmvc-mode--locked wpmvc-upsell-trigger">
 								<span class="wpmvc-mode__body">
-									<span class="wpmvc-mode__title"><?php esc_html_e( 'Pull into this site', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true">🔒</span></span>
-									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Pull content from a remote source site into this one, media included.', 'wpmove-migration-connector' ); ?></span>
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'This site is the target', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true"></span></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Pull content from a remote source site into this one.', 'wpmove-migration-connector' ); ?></span>
 								</span>
 							</button>
 							<button type="button" class="wpmvc-mode wpmvc-mode--locked wpmvc-upsell-trigger">
 								<span class="wpmvc-mode__body">
-									<span class="wpmvc-mode__title"><?php esc_html_e( 'Push to a remote site', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true">🔒</span></span>
-									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Push this site&#8217;s content to a remote target site, media included.', 'wpmove-migration-connector' ); ?></span>
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'This site is the source', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true"></span></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Push this site’s content to a remote target site.', 'wpmove-migration-connector' ); ?></span>
 								</span>
 							</button>
 						</div>
