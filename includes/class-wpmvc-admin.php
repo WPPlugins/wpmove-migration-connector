@@ -256,6 +256,7 @@ class WPMVC_Admin {
 						<span class="wpmvc-label"><?php esc_html_e( 'Site settings', 'wpmove-migration-connector' ); ?></span>
 						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_identity"> <?php esc_html_e( 'Homepage and identity (homepage, posts page, site icon and logo)', 'wpmove-migration-connector' ); ?></label>
 						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_general"> <?php esc_html_e( 'General settings (title, tagline, language, timezone, date formats)', 'wpmove-migration-connector' ); ?></label>
+						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_menus"> <?php esc_html_e( 'Menus (navigation and classic menus, links pointed at the imported content)', 'wpmove-migration-connector' ); ?></label>
 						<p class="wpmvc-hint"><?php esc_html_e( 'Off by default: they replace this site’s own settings. The file carries no media, so the site icon and logo are only applied if the same file is already in this site’s library.', 'wpmove-migration-connector' ); ?></p>
 					</div>
 					<p class="wpmvc-hint"><?php esc_html_e( 'Items are added as new posts — nothing on this site is overwritten or deleted. If the export included the taxonomy structure, all terms are recreated before posts are imported.', 'wpmove-migration-connector' ); ?></p>
@@ -348,6 +349,8 @@ class WPMVC_Admin {
 				'identity' => ! empty( $_POST['site_identity'] ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
 				'general'  => ! empty( $_POST['site_general'] ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+				'menus'    => ! empty( $_POST['site_menus'] ),
 			)
 		);
 		if ( empty( $result['ok'] ) ) {
@@ -393,6 +396,16 @@ class WPMVC_Admin {
 					? sprintf( __( 'The file also carries the site settings of “%1$s” (homepage: “%2$s”). Tick “Site settings” below to apply them here — off by default.', 'wpmove-migration-connector' ), $title, $home )
 					/* translators: %s: site title in the file. */
 					: sprintf( __( 'The file also carries the site settings of “%s”. Tick “Site settings” below to apply them here — off by default.', 'wpmove-migration-connector' ), $title ),
+			);
+		}
+		$menus = isset( $data['menus'] ) && is_array( $data['menus'] ) ? $data['menus'] : array();
+		$n_nav = count( (array) ( $menus['navigations'] ?? array() ) );
+		$n_cls = count( (array) ( $menus['classic'] ?? array() ) );
+		if ( $n_nav + $n_cls > 0 ) {
+			$findings[] = array(
+				'level' => 'info',
+				/* translators: 1: number of navigation menus, 2: number of classic menus. */
+				'text'  => sprintf( __( 'The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default.', 'wpmove-migration-connector' ), $n_nav, $n_cls ),
 			);
 		}
 		wp_send_json_success( array( 'findings' => $findings ) );

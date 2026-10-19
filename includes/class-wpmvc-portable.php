@@ -28,9 +28,10 @@ class WPMVC_Portable {
 	/**
 	 * Export file schema version. 3 adds the optional 'blocks' key (bundled
 	 * reusable Gutenberg blocks referenced by the exported items); 4 adds
-	 * 'settings' (site settings, lot A) and each item's `source_id`.
+	 * 'settings' (site settings, lot A) and each item's `source_id`; 5 adds
+	 * 'menus' (navigation and classic menus, lot B).
 	 */
-	const FORMAT_VERSION = 4;
+	const FORMAT_VERSION = 5;
 
 	/**
 	 * Build the export payload for the given post types and status.
@@ -94,6 +95,16 @@ class WPMVC_Portable {
 		$settings = self::export_settings();
 		if ( $settings ) {
 			$payload['settings'] = $settings;
+		}
+
+		// Menus (lot B) : toujours exportés quand le site en a — comme les réglages,
+		// leur application est un choix fait à l'import. Les liens y désignent des
+		// contenus par leur ID source : `refs` porte leur slug et leur titre.
+		if ( class_exists( 'WPMVC_Menus' ) ) {
+			$menus = WPMVC_Menus::export_block();
+			if ( $menus['navigations'] || $menus['classic'] ) {
+				$payload['menus'] = $menus;
+			}
 		}
 
 		return $payload;
@@ -285,6 +296,50 @@ class WPMVC_Portable {
 				'title'  => sprintf( __( 'Site setting — %1$s: %2$s', 'wpmove-migration-connector' ), WPMVC_Site_Settings::label( $field ), $shown ),
 			);
 		}
+		return $log;
+	}
+
+	/**
+	 * Apply the file's menus here (lot B, opt-in), with the same engine as the
+	 * direct modes (WPMVC_Menus) and the same rules: links translated to the
+	 * contents THIS import created first, then to this site's by slug / title;
+	 * an unresolved link kept as a custom link; theme locations only when free;
+	 * the header pointed at a migrated navigation only when its own designates
+	 * none here. Append-only like the rest of the file mode: a menu already
+	 * imported from the same source is left as is.
+	 *
+	 * @param array<int,int> $id_map Source post ID → ID created by this import.
+	 * @return array<int,array<string,string>> Import log entries.
+	 */
+	private static function import_menus( array $data, array $id_map, string $source_url ): array {
+		$label = __( 'Menus', 'wpmove-migration-connector' );
+		if ( ! class_exists( 'WPMVC_Menus' ) || ! isset( $data['menus'] ) || ! is_array( $data['menus'] ) ) {
+			return array(
+				array(
+					'status'  => 'error',
+					'title'   => $label,
+					'message' => __( 'This file carries no menus (the source had none, or it was exported by an older version of the connector).', 'wpmove-migration-connector' ),
+				),
+			);
+		}
+		$log = array();
+		WPMVC_Menus::from_file(
+			$data['menus'],
+			$source_url,
+			WPMVC_Rest::local(),
+			false,
+			static fn( string $type, int $source_id ): int => (int) ( $id_map[ $source_id ] ?? 0 ),
+			static function ( string $title, bool $ok, string $note ) use ( &$log ): void {
+				$entry = array(
+					'status' => $ok ? 'migrated' : 'error',
+					'title'  => $title,
+				);
+				if ( '' !== $note ) {
+					$entry['message'] = $note;
+				}
+				$log[] = $entry;
+			}
+		)->apply();
 		return $log;
 	}
 
@@ -539,8 +594,12 @@ class WPMVC_Portable {
 			}
 		}
 
-		// Réglages du site (lot A) : APRÈS les contenus, la page d'accueil pouvant
-		// être une page que ce fichier vient de créer.
+		// Menus (lot B) puis réglages du site (lot A) : APRÈS les contenus, leurs
+		// liens et la page d'accueil pouvant désigner des pages que ce fichier vient
+		// de créer.
+		if ( ! empty( $want_settings['menus'] ) ) {
+			$log = array_merge( $log, self::import_menus( $data, $id_map, $source_url ) );
+		}
 		if ( ! empty( $want_settings['identity'] ) || ! empty( $want_settings['general'] ) ) {
 			$log = array_merge( $log, self::import_settings( $data, $want_settings, $id_map ) );
 		}

@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.13\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.15\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-18T19:52:43+00:00\n"
+"POT-Creation-Date: 2026-10-19T11:32:13+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -56,7 +56,7 @@ msgid "Importing…"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:65
-#: includes/class-wpmvc-admin.php:262
+#: includes/class-wpmvc-admin.php:263
 msgid "Import file"
 msgstr ""
 
@@ -188,7 +188,7 @@ msgid "General settings"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:122
-#: includes/class-wpmvc-admin.php:465
+#: includes/class-wpmvc-admin.php:478
 msgid "Taxonomies"
 msgstr ""
 
@@ -321,7 +321,7 @@ msgid "Import these types"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:256
-#: includes/class-wpmvc-portable.php:158
+#: includes/class-wpmvc-portable.php:169
 msgid "Site settings"
 msgstr ""
 
@@ -334,147 +334,216 @@ msgid "General settings (title, tagline, language, timezone, date formats)"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:259
+msgid "Menus (navigation and classic menus, links pointed at the imported content)"
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:260
 msgid "Off by default: they replace this site’s own settings. The file carries no media, so the site icon and logo are only applied if the same file is already in this site’s library."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:261
+#: includes/class-wpmvc-admin.php:262
 msgid "Items are added as new posts — nothing on this site is overwritten or deleted. If the export included the taxonomy structure, all terms are recreated before posts are imported."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:272
+#: includes/class-wpmvc-admin.php:273
 msgid "Close"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:275
+#: includes/class-wpmvc-admin.php:276
 msgid "Unlock direct site-to-site migration"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:276
+#: includes/class-wpmvc-admin.php:277
 msgid "WPMove Migration Connector Premium migrates content straight between two live WordPress sites — no file to move around, media included."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:278
+#: includes/class-wpmvc-admin.php:279
 msgid "Pull or push directly between two running sites over their REST APIs."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:279
+#: includes/class-wpmvc-admin.php:280
 msgid "Migrate media too — featured images and inline files."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:280
+#: includes/class-wpmvc-admin.php:281
 msgid "Works even when one site can&#8217;t be reached from the internet (localhost, firewall)."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:281
+#: includes/class-wpmvc-admin.php:282
 msgid "Pick specific posts to migrate — no duplicate posts, existing content is updated."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:284
+#: includes/class-wpmvc-admin.php:285
 msgid "See Premium plans"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:326
-#: includes/class-wpmvc-admin.php:369
+#: includes/class-wpmvc-admin.php:327
+#: includes/class-wpmvc-admin.php:372
 msgid "No file was uploaded."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:333
-#: includes/class-wpmvc-admin.php:376
+#: includes/class-wpmvc-admin.php:334
+#: includes/class-wpmvc-admin.php:379
 msgid "The file is empty or too large (32 MB max)."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:340
-#: includes/class-wpmvc-admin.php:382
+#: includes/class-wpmvc-admin.php:341
+#: includes/class-wpmvc-admin.php:385
 msgid "This is not a valid WPMove Migration Connector export file."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:354
+#: includes/class-wpmvc-admin.php:357
 msgid "Import failed."
 msgstr ""
 
 #. translators: 1: site title in the file, 2: homepage title in the file.
-#: includes/class-wpmvc-admin.php:393
+#: includes/class-wpmvc-admin.php:396
 #, php-format
 msgid "The file also carries the site settings of “%1$s” (homepage: “%2$s”). Tick “Site settings” below to apply them here — off by default."
 msgstr ""
 
 #. translators: %s: site title in the file.
-#: includes/class-wpmvc-admin.php:395
+#: includes/class-wpmvc-admin.php:398
 #, php-format
 msgid "The file also carries the site settings of “%s”. Tick “Site settings” below to apply them here — off by default."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:413
+#. translators: 1: number of navigation menus, 2: number of classic menus.
+#: includes/class-wpmvc-admin.php:408
+#, php-format
+msgid "The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default."
+msgstr ""
+
+#: includes/class-wpmvc-admin.php:426
 msgid "Taxonomy visibility settings saved."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:450
+#: includes/class-wpmvc-admin.php:463
 msgid "REST API visibility"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:451
+#: includes/class-wpmvc-admin.php:464
 msgid "Some content types or taxonomies on this site aren't visible to WPMove because they weren't registered with REST API support. This matters on the site WPMove reads through the REST API: the source for a direct or pull migration, the target for a push."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:452
+#: includes/class-wpmvc-admin.php:465
 msgid "Exposing an item here makes it publicly readable through this site's REST API — not just to WPMove. Only enable what you're comfortable exposing."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:454
+#: includes/class-wpmvc-admin.php:467
 msgid "Content types"
 msgstr ""
 
 #. translators: 1: taxonomy label, 2: comma-separated list of post type names it's attached to.
-#: includes/class-wpmvc-admin.php:473
+#: includes/class-wpmvc-admin.php:486
 #, php-format
 msgid "%1$s — attached to: %2$s"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:482
+#: includes/class-wpmvc-admin.php:495
 msgid "Save"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:490
+#: includes/class-wpmvc-admin.php:503
 msgid "Forbidden."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:510
+#: includes/class-wpmvc-admin.php:523
 msgid "Select at least one post type."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:165
+#: includes/class-wpmvc-menus.php:734
+msgid "Menus will be skipped: the account on the source cannot read them (an administrator account is required)."
+msgstr ""
+
+#: includes/class-wpmvc-menus.php:738
+msgid "Menus: the source has none to copy."
+msgstr ""
+
+#. translators: %s: a menu name, quoted.
+#: includes/class-wpmvc-menus.php:748
+#, php-format
+msgctxt "quoted title"
+msgid "“%s”"
+msgstr ""
+
+#. translators: 1: number of menus, 2: their names.
+#: includes/class-wpmvc-menus.php:754
+#, php-format
+msgid "%1$d navigation menu will be copied: %2$s."
+msgid_plural "%1$d navigation menus will be copied: %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: template part name, 2: menu name.
+#: includes/class-wpmvc-menus.php:776
+#, php-format
+msgid "The target’s “%1$s” will show the migrated menu “%2$s” (a customisation you can revert from the site editor)."
+msgstr ""
+
+#: includes/class-wpmvc-menus.php:786
+msgid "The target’s header keeps its own menu. To show a migrated one, pick it in Appearance → Editor → Navigation after the migration."
+msgstr ""
+
+#. translators: %s: menu name.
+#: includes/class-wpmvc-menus.php:796
+#, php-format
+msgid "Menu “%s” will be copied."
+msgstr ""
+
+#. translators: 1: menu name, 2: theme location slug.
+#: includes/class-wpmvc-menus.php:800
+#, php-format
+msgid "Menu “%1$s”: the target’s theme has no “%2$s” location — the menu will be copied but not placed."
+msgstr ""
+
+#. translators: 1: menu name, 2: theme location slug.
+#: includes/class-wpmvc-menus.php:803
+#, php-format
+msgid "Menu “%1$s”: the “%2$s” location already shows a menu on the target; that one stays in place."
+msgstr ""
+
+#: includes/class-wpmvc-portable.php:176
 msgid "This file carries no site settings (it was exported by an older version of the connector)."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:177
+#: includes/class-wpmvc-portable.php:188
 msgid "This site’s settings cannot be read with this account."
 msgstr ""
 
 #. translators: 1: setting name, 2: reason.
 #. translators: 1: setting name, 2: new value.
-#: includes/class-wpmvc-portable.php:242
-#: includes/class-wpmvc-portable.php:282
+#: includes/class-wpmvc-portable.php:256
+#: includes/class-wpmvc-portable.php:296
 #, php-format
 msgid "Site setting — %1$s: %2$s"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:245
+#: includes/class-wpmvc-portable.php:259
 msgid "skipped, the page or media it points to is not on this site (the file mode carries no media)"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:246
+#: includes/class-wpmvc-portable.php:260
 msgid "skipped, it cannot be applied safely"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:253
+#: includes/class-wpmvc-portable.php:267
 msgid "Site settings: already identical on this site, nothing changed."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:262
+#: includes/class-wpmvc-portable.php:276
 msgid "refused by this site"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:474
+#: includes/class-wpmvc-portable.php:315
+msgid "Menus"
+msgstr ""
+
+#: includes/class-wpmvc-portable.php:321
+msgid "This file carries no menus (the source had none, or it was exported by an older version of the connector)."
+msgstr ""
+
+#: includes/class-wpmvc-portable.php:532
 msgid "The file does not contain any items to import."
 msgstr ""
 

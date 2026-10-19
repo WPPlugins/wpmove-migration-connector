@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.14
+Stable tag: 2.1.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,7 @@ Moving content as a file is perfect for a one-off transfer. If you instead need 
 * Free import that appends content — no overwrite, no ID conflicts.
 * Public custom fields and taxonomy terms included.
 * Optional: export the full taxonomy structure (all terms with descriptions and parent-child hierarchy) so it is recreated correctly on import.
+* Optional at import: the source site's settings (homepage, icon, title, formats…) and its menus — navigation and classic menus, with their links pointed at the imported content.
 * No account, no API key, no external connection.
 
 == Installation ==
@@ -81,6 +82,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.15 =
+* New: export files now carry the site's menus — block navigation menus and classic menus. At import, a "Menus" box (off by default) recreates them here: each link points to the page imported from the same file, or to this site's own page or category with the same address; a link to content that is not here becomes a plain link, still visible. Theme locations are filled only when this site's theme has them and they are free. A menu already imported from the same source is left as is.
+* New: the pre-import report says when a file carries menus.
 
 = 2.1.14 =
 * New: export files now carry the source site's settings — homepage, posts page, site icon and logo, title, tagline, language, timezone, date formats. At import, two boxes (off by default) apply them to this site: the homepage is matched to the page imported from the same file, or found by its address and title; the icon and logo are applied only if the same file is already in this site's library. Never the site address, the admin email, the theme or plugins.

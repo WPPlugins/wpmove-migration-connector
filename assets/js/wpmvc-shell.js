@@ -284,6 +284,9 @@
 			if ( $( '#wpmvc_site_general' ).is( ':checked' ) ) {
 				site.push( t.site_general );
 			}
+			if ( $( '#wpmvc_site_menus' ).is( ':checked' ) ) {
+				site.push( t.site_menus );
+			}
 			if ( site.length ) {
 				html += row( t.site, chips( site ).replace( /wpmvc-chip"/g, 'wpmvc-chip wpmvc-chip--warn"' ) );
 			}
