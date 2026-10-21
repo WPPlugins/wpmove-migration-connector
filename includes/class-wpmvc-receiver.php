@@ -25,7 +25,18 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'preflight' );
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'preflight', 'origin' );
+
+	/**
+	 * Provenance d'un contenu migré : « identité-de-la-source#ID-source », posée sur
+	 * la cible après chaque écriture (Lite 2.1.18 / Premium 2.6.28, SaaS). Seule
+	 * correspondance EXACTE d'un run à l'autre côté connector, dont la table de
+	 * correspondance est vidée à chaque fin de run — le slug et le titre ne sont
+	 * que des approximations (un slug change, deux brouillons partagent un titre).
+	 * Jamais relue comme une meta à migrer (WPMVC_Meta::collect()) : une chaîne
+	 * A → B → C ne doit pas faire croire à C qu'il vient de A.
+	 */
+	const ORIGIN_KEY = '_wpmove_origin';
 
 	public function __construct() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -88,6 +99,44 @@ class WPMVC_Receiver {
 					),
 					'slugs'         => array(
 						'type' => 'object',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_REST,
+			'/origins',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'handle_origins' ),
+				'permission_callback' => array( $this, 'can_use_receiver' ),
+				'args'                => array(
+					'origins' => array(
+						'type'     => 'array',
+						'required' => true,
+						'items'    => array( 'type' => 'string' ),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_REST,
+			'/origin',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'handle_set_origin' ),
+				'permission_callback' => array( $this, 'can_access_post_meta' ),
+				'args'                => array(
+					'post_id' => array(
+						'required'          => true,
+						'type'              => 'integer',
+						'sanitize_callback' => 'absint',
+					),
+					'origin'  => array(
+						'required' => true,
+						'type'     => 'string',
 					),
 				),
 			)
@@ -437,6 +486,64 @@ class WPMVC_Receiver {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Quels contenus de CE site portent ces provenances ? (`/origins`, POST)
+	 *
+	 * @return WP_REST_Response `{ "origins": { "<provenance>": <ID ici> } }` — seules
+	 *                          les provenances trouvées y figurent.
+	 */
+	public function handle_origins( WP_REST_Request $request ): WP_REST_Response {
+		$asked = array_slice( array_values( array_filter( array_map( 'strval', (array) $request->get_param( 'origins' ) ) ) ), 0, 200 );
+		return new WP_REST_Response( array( 'origins' => (object) self::find_by_origins( $asked ) ), 200 );
+	}
+
+	/**
+	 * Pose la provenance d'un contenu de CE site (`/origin`, POST). Route à part :
+	 * `/meta` applique la liste d'exclusion, où figure justement cette clé.
+	 */
+	public function handle_set_origin( WP_REST_Request $request ): WP_REST_Response {
+		$post_id = (int) $request->get_param( 'post_id' );
+		$origin  = self::sanitize_origin( (string) $request->get_param( 'origin' ) );
+		if ( ! get_post( $post_id ) || '' === $origin ) {
+			return new WP_REST_Response( array( 'ok' => false ), 400 );
+		}
+		update_post_meta( $post_id, self::ORIGIN_KEY, $origin );
+		return new WP_REST_Response( array( 'ok' => true ), 200 );
+	}
+
+	/** `identité#ID` : hôte et chemin d'un site, un dièse, un entier positif. */
+	public static function sanitize_origin( string $origin ): string {
+		return preg_match( '~^[a-z0-9.\-:/_%]+#[1-9][0-9]*$~', $origin ) ? $origin : '';
+	}
+
+	/**
+	 * Contenus de CE site par provenance, toutes publications confondues (sauf la
+	 * corbeille et les révisions). Partagée avec la cible locale du pull.
+	 *
+	 * @param string[] $origins
+	 * @return array<string,int> Provenance => ID, seulement pour celles trouvées.
+	 */
+	public static function find_by_origins( array $origins ): array {
+		global $wpdb;
+		$origins = array_values( array_unique( array_filter( array_map( 'strval', $origins ) ) ) );
+		if ( ! $origins ) {
+			return array();
+		}
+		$marks = implode( ',', array_fill( 0, count( $origins ), '%s' ) );
+		$rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders built above.
+				"SELECT pm.meta_value AS origin, MAX(pm.post_id) AS id FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND pm.meta_value IN ($marks) AND p.post_status NOT IN ('trash','auto-draft','inherit') GROUP BY pm.meta_value",
+				array_merge( array( self::ORIGIN_KEY ), $origins )
+			)
+		);
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (string) $row->origin ] = (int) $row->id;
+		}
+		return $out;
 	}
 
 	/**

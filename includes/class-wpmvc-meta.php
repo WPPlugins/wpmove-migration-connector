@@ -66,6 +66,9 @@ class WPMVC_Meta {
 		'_wp_attachment_backup_sizes',
 		// Redirections d'anciens permaliens : sans objet sur la cible.
 		'_wp_old_slug',
+		// Provenance posée par WPMove sur un contenu migré (WPMVC_Receiver::ORIGIN_KEY) :
+		// propre à CE site, jamais transportée vers un autre.
+		'_wpmove_origin',
 		'_wp_old_date',
 		// État de corbeille.
 		'_wp_trash_meta_status',

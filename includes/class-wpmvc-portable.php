@@ -833,6 +833,15 @@ class WPMVC_Portable {
 		$post_id = (int) $post_id;
 		self::apply_meta( $post_id, $item['meta'] ?? array(), $source_url, $target_url );
 		self::apply_terms( $post_id, $item['terms'] ?? array() );
+		// Provenance (WPMVC_Receiver::ORIGIN_KEY) : l'import reste append-only, mais
+		// une migration directe ultérieure depuis la même source retrouvera ce
+		// contenu exactement au lieu de le dupliquer.
+		if ( '' !== $source_url && ! empty( $item['source_id'] ) && class_exists( 'WPMVC_Receiver' ) ) {
+			$origin = WPMVC_Receiver::sanitize_origin( WPMVC_Rewriter::site_identity( $source_url ) . '#' . (int) $item['source_id'] );
+			if ( '' !== $origin ) {
+				update_post_meta( $post_id, WPMVC_Receiver::ORIGIN_KEY, $origin );
+			}
+		}
 
 		// Without `unfiltered_html` (on a multisite network, every account but a
 		// super admin) WordPress strips iframes, scripts and `on*` attributes from

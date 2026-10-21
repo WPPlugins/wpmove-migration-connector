@@ -119,6 +119,27 @@ class WPMVC_Rewriter {
 		return self::swap_domain( $value, $source_base, $target_base, $foreign_paths );
 	}
 
+	/**
+	 * Identité canonique d'un site : hôte (sans `www.`, en minuscules) + chemin,
+	 * sans slash final ni écran d'administration ou d'API saisi par erreur. Même
+	 * règle que le Premium et le SaaS — c'est elle qui compose la provenance
+	 * (WPMVC_Receiver::ORIGIN_KEY), qui doit donc s'écrire pareil partout.
+	 */
+	public static function site_identity( string $url ): string {
+		$url = trim( $url );
+		if ( '' === $url ) {
+			return '';
+		}
+		if ( ! preg_match( '#^[a-z][a-z0-9+.-]*://#i', $url ) ) {
+			$url = 'http://' . $url;
+		}
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$host = (string) preg_replace( '/^www\./', '', strtolower( ltrim( $host, '.' ) ) );
+		$path = strtolower( rtrim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) );
+		$path = (string) preg_replace( '#/(wp-admin|wp-json|wp-login\.php|index\.php)(/.*)?$#', '', $path );
+		return '' === $host ? '' : $host . $path;
+	}
+
 	/** Markup that WordPress removes from a content written without `unfiltered_html`. */
 	const FILTERED_MARKUP = array(
 		'iframe'           => '/<iframe\b/i',

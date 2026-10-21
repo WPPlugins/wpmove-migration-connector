@@ -38,6 +38,29 @@ class WPMVC_Rest {
 		return new self( untrailingslashit( $url ), 'Basic ' . base64_encode( $user . ':' . $app_password ) );
 	}
 
+	/**
+	 * Runs $write with revisions off on THIS site, and gives back its result.
+	 *
+	 * For the follow-up writes of a migration only — URLs rewritten once the
+	 * media are on the target, a navigation block pointed at the migrated menu:
+	 * they adjust what the run has just written, and each would otherwise leave
+	 * one more revision behind. The main write keeps its revision (in "replace"
+	 * mode, the target's previous version is the user's way back). The core
+	 * never creates a revision on insert, only on update. No effect on a remote
+	 * site, whose revisions are its own business.
+	 *
+	 * @return mixed
+	 */
+	public static function without_revisions( callable $write ) {
+		$off = static fn() => 0;
+		add_filter( 'wp_revisions_to_keep', $off, PHP_INT_MAX );
+		try {
+			return $write();
+		} finally {
+			remove_filter( 'wp_revisions_to_keep', $off, PHP_INT_MAX );
+		}
+	}
+
 	public function is_local(): bool {
 		return '' === $this->site_url;
 	}

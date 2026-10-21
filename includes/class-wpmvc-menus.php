@@ -128,7 +128,7 @@ class WPMVC_Menus {
 				continue;
 			}
 			$label = html_entity_decode( (string) ( $item['title']['raw'] ?? '#' . $id ), ENT_QUOTES );
-			$res   = $this->tgt->send( '/wp/v2/' . $base . '/' . (int) $id, 'POST', array( 'content' => $new ) );
+			$res   = WPMVC_Rest::without_revisions( fn() => $this->tgt->send( '/wp/v2/' . $base . '/' . (int) $id, 'POST', array( 'content' => $new ) ) );
 			if ( ! $res['ok'] ) {
 				$this->fail( $label, 'its navigation block could not be pointed at the migrated menu — ' . $res['message'] );
 				continue;

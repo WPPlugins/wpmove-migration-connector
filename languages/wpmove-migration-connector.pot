@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.17\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.18\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-21T10:14:22+00:00\n"
+"POT-Creation-Date: 2026-10-21T11:21:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -603,35 +603,35 @@ msgstr ""
 msgid "No conflict detected with the content already on this site."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:161
+#: includes/class-wpmvc-receiver.php:210
 msgid "Unknown post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:168
+#: includes/class-wpmvc-receiver.php:217
 msgid "This account cannot edit this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:183
+#: includes/class-wpmvc-receiver.php:232
 msgid "Reading or writing meta through the connector requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:266
+#: includes/class-wpmvc-receiver.php:315
 msgid "The pre-migration report requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:320
+#: includes/class-wpmvc-receiver.php:369
 msgid "The parent comment does not belong to this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:342
+#: includes/class-wpmvc-receiver.php:391
 msgid "The comment could not be written."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:409
+#: includes/class-wpmvc-receiver.php:458
 msgid "Authentication required."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:416
+#: includes/class-wpmvc-receiver.php:465
 msgid "This account cannot edit content on this site."
 msgstr ""
 

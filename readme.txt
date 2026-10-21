@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.17
+Stable tag: 2.1.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,6 +82,11 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.18 =
+* New: every imported item remembers where it came from (source site and ID, stored in a private field). A later site-to-site migration from the same source finds it exactly, even renamed, instead of creating a duplicate.
+* New: the connection check can tell another WPMove which contents of this site came from which source, and record it — no content is read or changed by it.
+* Improvement: adjusting a migrated page afterwards (pointing a navigation block at the imported menu) no longer leaves an extra revision behind.
 
 = 2.1.17 =
 * Fix: on a multisite network, importing as a site administrator silently loses iframes, scripts and on… attributes — only super admins may publish unfiltered HTML there. The import log now names every content it happened to.
