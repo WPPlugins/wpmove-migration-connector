@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.15\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.17\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-19T11:32:13+00:00\n"
+"POT-Creation-Date: 2026-10-21T10:14:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -321,7 +321,7 @@ msgid "Import these types"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:256
-#: includes/class-wpmvc-portable.php:169
+#: includes/class-wpmvc-portable.php:182
 msgid "Site settings"
 msgstr ""
 
@@ -452,23 +452,23 @@ msgstr ""
 msgid "Select at least one post type."
 msgstr ""
 
-#: includes/class-wpmvc-menus.php:734
+#: includes/class-wpmvc-menus.php:776
 msgid "Menus will be skipped: the account on the source cannot read them (an administrator account is required)."
 msgstr ""
 
-#: includes/class-wpmvc-menus.php:738
+#: includes/class-wpmvc-menus.php:780
 msgid "Menus: the source has none to copy."
 msgstr ""
 
 #. translators: %s: a menu name, quoted.
-#: includes/class-wpmvc-menus.php:748
+#: includes/class-wpmvc-menus.php:790
 #, php-format
 msgctxt "quoted title"
 msgid "“%s”"
 msgstr ""
 
 #. translators: 1: number of menus, 2: their names.
-#: includes/class-wpmvc-menus.php:754
+#: includes/class-wpmvc-menus.php:796
 #, php-format
 msgid "%1$d navigation menu will be copied: %2$s."
 msgid_plural "%1$d navigation menus will be copied: %2$s."
@@ -476,75 +476,81 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: template part name, 2: menu name.
-#: includes/class-wpmvc-menus.php:776
+#: includes/class-wpmvc-menus.php:818
 #, php-format
 msgid "The target’s “%1$s” will show the migrated menu “%2$s” (a customisation you can revert from the site editor)."
 msgstr ""
 
-#: includes/class-wpmvc-menus.php:786
+#: includes/class-wpmvc-menus.php:828
 msgid "The target’s header keeps its own menu. To show a migrated one, pick it in Appearance → Editor → Navigation after the migration."
 msgstr ""
 
 #. translators: %s: menu name.
-#: includes/class-wpmvc-menus.php:796
+#: includes/class-wpmvc-menus.php:838
 #, php-format
 msgid "Menu “%s” will be copied."
 msgstr ""
 
 #. translators: 1: menu name, 2: theme location slug.
-#: includes/class-wpmvc-menus.php:800
+#: includes/class-wpmvc-menus.php:842
 #, php-format
 msgid "Menu “%1$s”: the target’s theme has no “%2$s” location — the menu will be copied but not placed."
 msgstr ""
 
 #. translators: 1: menu name, 2: theme location slug.
-#: includes/class-wpmvc-menus.php:803
+#: includes/class-wpmvc-menus.php:845
 #, php-format
 msgid "Menu “%1$s”: the “%2$s” location already shows a menu on the target; that one stays in place."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:176
+#: includes/class-wpmvc-portable.php:189
 msgid "This file carries no site settings (it was exported by an older version of the connector)."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:188
+#: includes/class-wpmvc-portable.php:201
 msgid "This site’s settings cannot be read with this account."
 msgstr ""
 
 #. translators: 1: setting name, 2: reason.
 #. translators: 1: setting name, 2: new value.
-#: includes/class-wpmvc-portable.php:256
-#: includes/class-wpmvc-portable.php:296
+#: includes/class-wpmvc-portable.php:269
+#: includes/class-wpmvc-portable.php:309
 #, php-format
 msgid "Site setting — %1$s: %2$s"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:259
+#: includes/class-wpmvc-portable.php:272
 msgid "skipped, the page or media it points to is not on this site (the file mode carries no media)"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:260
+#: includes/class-wpmvc-portable.php:273
 msgid "skipped, it cannot be applied safely"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:267
+#: includes/class-wpmvc-portable.php:280
 msgid "Site settings: already identical on this site, nothing changed."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:276
+#: includes/class-wpmvc-portable.php:289
 msgid "refused by this site"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:315
+#: includes/class-wpmvc-portable.php:329
 msgid "Menus"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:321
+#: includes/class-wpmvc-portable.php:335
 msgid "This file carries no menus (the source had none, or it was exported by an older version of the connector)."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:532
+#: includes/class-wpmvc-portable.php:548
 msgid "The file does not contain any items to import."
+msgstr ""
+
+#. translators: %s: removed markup, e.g. "iframe, script".
+#: includes/class-wpmvc-portable.php:614
+#, php-format
+msgid "this site removed %s from the content: your account cannot publish unfiltered HTML (on a multisite network, only super admins can) — import with a super-admin account to keep them"
 msgstr ""
 
 #. translators: %s: list such as "12 Posts, 3 Pages".

@@ -34,6 +34,15 @@ class WPMVC_Portable {
 	const FORMAT_VERSION = 5;
 
 	/**
+	 * Other sites of the source's multisite network living under its address
+	 * (optional `network_paths` key of the file, 2.1.17+): their URLs are not
+	 * swapped to this site — see WPMVC_Rewriter::swap_domain().
+	 *
+	 * @var string[]
+	 */
+	private static array $foreign_paths = array();
+
+	/**
 	 * Build the export payload for the given post types and status.
 	 *
 	 * When $include_taxonomies is true the payload includes a 'taxonomies' key
@@ -77,6 +86,10 @@ class WPMVC_Portable {
 			'count'        => count( $items ),
 			'items'        => $items,
 		);
+		$network = class_exists( 'WPMVC_Receiver' ) ? WPMVC_Receiver::network_paths() : array();
+		if ( $network ) {
+			$payload['network_paths'] = $network;
+		}
 
 		if ( $include_taxonomies ) {
 			$payload['taxonomies'] = self::export_taxonomies( $types );
@@ -546,15 +559,16 @@ class WPMVC_Portable {
 		// to the new local ID at import time — a source ID means nothing here.
 		$block_id_map = self::import_referenced_blocks( $data );
 
-		$allowed    = self::sanitize_types( $allowed );
-		$source_url = isset( $data['source_url'] ) ? untrailingslashit( esc_url_raw( (string) $data['source_url'] ) ) : '';
-		$target_url = untrailingslashit( home_url() );
-		$created    = 0;
-		$skipped    = 0;
-		$errors     = 0;
-		$log        = array();
-		$id_map     = array(); // ID source → ID créé ici : la page d'accueil importée par CE fichier.
-		$nav_posts  = array(); // ID créé ici → type : contenus qui embarquent une navigation (lot B).
+		$allowed             = self::sanitize_types( $allowed );
+		$source_url          = isset( $data['source_url'] ) ? untrailingslashit( esc_url_raw( (string) $data['source_url'] ) ) : '';
+		$target_url          = untrailingslashit( home_url() );
+		self::$foreign_paths = array_values( array_map( 'strval', (array) ( $data['network_paths'] ?? array() ) ) );
+		$created             = 0;
+		$skipped             = 0;
+		$errors              = 0;
+		$log                 = array();
+		$id_map              = array(); // ID source → ID créé ici : la page d'accueil importée par CE fichier.
+		$nav_posts           = array(); // ID créé ici → type : contenus qui embarquent une navigation (lot B).
 
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
@@ -591,6 +605,17 @@ class WPMVC_Portable {
 					'status' => 'migrated',
 					'title'  => $result['title'],
 				);
+				if ( ! empty( $result['filtered'] ) ) {
+					$log[] = array(
+						'status'  => 'error',
+						'title'   => $result['title'],
+						'message' => sprintf(
+							/* translators: %s: removed markup, e.g. "iframe, script". */
+							__( 'this site removed %s from the content: your account cannot publish unfiltered HTML (on a multisite network, only super admins can) — import with a super-admin account to keep them', 'wpmove-migration-connector' ),
+							implode( ', ', $result['filtered'] )
+						),
+					);
+				}
 			} else {
 				++$errors;
 				$log[] = array(
@@ -771,7 +796,7 @@ class WPMVC_Portable {
 		$title   = isset( $item['title'] ) ? (string) $item['title'] : '';
 		$content = isset( $item['content'] ) ? (string) $item['content'] : '';
 		if ( '' !== $source_url ) {
-			$content = WPMVC_Rewriter::swap_domain( $content, $source_url, $target_url );
+			$content = WPMVC_Rewriter::swap_domain( $content, $source_url, $target_url, self::$foreign_paths );
 		}
 
 		$postarr = array(
@@ -809,11 +834,17 @@ class WPMVC_Portable {
 		self::apply_meta( $post_id, $item['meta'] ?? array(), $source_url, $target_url );
 		self::apply_terms( $post_id, $item['terms'] ?? array() );
 
+		// Without `unfiltered_html` (on a multisite network, every account but a
+		// super admin) WordPress strips iframes, scripts and `on*` attributes from
+		// the content — and the insert still succeeds. Say so.
+		$lost = WPMVC_Rewriter::stripped_markup( $content, (string) get_post_field( 'post_content', $post_id, 'raw' ) );
+
 		return array(
-			'ok'      => true,
-			'id'      => $post_id,
-			'title'   => $title,
-			'message' => '',
+			'ok'       => true,
+			'id'       => $post_id,
+			'title'    => $title,
+			'message'  => '',
+			'filtered' => $lost,
 		);
 	}
 
@@ -835,7 +866,7 @@ class WPMVC_Portable {
 			}
 			foreach ( (array) $values as $value ) {
 				if ( '' !== $source_url ) {
-					$value = WPMVC_Rewriter::swap_domain_deep( $value, $source_url, $target_url );
+					$value = WPMVC_Rewriter::swap_domain_deep( $value, $source_url, $target_url, self::$foreign_paths );
 				}
 				add_post_meta( $post_id, $key, wp_slash( $value ) );
 			}

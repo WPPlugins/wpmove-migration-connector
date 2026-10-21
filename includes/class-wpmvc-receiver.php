@@ -428,13 +428,48 @@ class WPMVC_Receiver {
 	public function handle_ping(): WP_REST_Response {
 		return new WP_REST_Response(
 			array(
-				'ok'           => true,
-				'receiver'     => true,
-				'version'      => defined( 'WPMVC_VERSION' ) ? WPMVC_VERSION : '',
-				'premium'      => defined( 'WPMVC_PREMIUM' ),
-				'capabilities' => self::CAPABILITIES,
+				'ok'            => true,
+				'receiver'      => true,
+				'version'       => defined( 'WPMVC_VERSION' ) ? WPMVC_VERSION : '',
+				'premium'       => defined( 'WPMVC_PREMIUM' ),
+				'capabilities'  => self::CAPABILITIES,
+				'network_paths' => self::network_paths(),
 			),
 			200
 		);
+	}
+
+	/**
+	 * The OTHER sites of this multisite network that live UNDER this site's
+	 * address (subdirectory install), as paths relative to it: `sub2` for a
+	 * root at `/` and a subsite at `/sub2/`. A migration whose source is a
+	 * network root would otherwise swap their links and media to the target,
+	 * every one of their URLs starting with the root's (measured 21/10/2026).
+	 * Empty on a single site, on a subdomain network and on a subsite.
+	 *
+	 * @return string[]
+	 */
+	public static function network_paths(): array {
+		if ( ! is_multisite() || ( defined( 'SUBDOMAIN_INSTALL' ) && SUBDOMAIN_INSTALL ) ) {
+			return array();
+		}
+		$here  = get_site();
+		$paths = array();
+		$sites = get_sites(
+			array(
+				'domain' => $here->domain,
+				'number' => 1000,
+			)
+		);
+		foreach ( $sites as $site ) {
+			if ( (int) $site->blog_id === (int) $here->blog_id || 0 !== strpos( $site->path, $here->path ) ) {
+				continue;
+			}
+			$rest = trim( substr( $site->path, strlen( $here->path ) ), '/' );
+			if ( '' !== $rest ) {
+				$paths[] = $rest;
+			}
+		}
+		return $paths;
 	}
 }

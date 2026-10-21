@@ -92,13 +92,14 @@ class WPMVC_Rewriter {
 	 * URLs) is decoded, swapped, re-encoded — a plain replacement would miss
 	 * every escaped URL inside it.
 	 *
-	 * @param mixed $value
+	 * @param mixed    $value
+	 * @param string[] $foreign_paths See swap_domain().
 	 * @return mixed
 	 */
-	public static function swap_domain_deep( $value, string $source_base, string $target_base ) {
+	public static function swap_domain_deep( $value, string $source_base, string $target_base, array $foreign_paths = array() ) {
 		if ( is_array( $value ) ) {
 			foreach ( $value as $key => $item ) {
-				$value[ $key ] = self::swap_domain_deep( $item, $source_base, $target_base );
+				$value[ $key ] = self::swap_domain_deep( $item, $source_base, $target_base, $foreign_paths );
 			}
 			return $value;
 		}
@@ -109,22 +110,68 @@ class WPMVC_Rewriter {
 		if ( '' !== $trimmed && ( '{' === $trimmed[0] || '[' === $trimmed[0] ) ) {
 			$decoded = json_decode( $value, true );
 			if ( is_array( $decoded ) ) {
-				$encoded = wp_json_encode( self::swap_domain_deep( $decoded, $source_base, $target_base ) );
+				$encoded = wp_json_encode( self::swap_domain_deep( $decoded, $source_base, $target_base, $foreign_paths ) );
 				if ( false !== $encoded ) {
 					return $encoded;
 				}
 			}
 		}
-		return self::swap_domain( $value, $source_base, $target_base );
+		return self::swap_domain( $value, $source_base, $target_base, $foreign_paths );
 	}
 
-	public static function swap_domain( string $content, string $source_base, string $target_base ): string {
+	/** Markup that WordPress removes from a content written without `unfiltered_html`. */
+	const FILTERED_MARKUP = array(
+		'iframe'           => '/<iframe\b/i',
+		'script'           => '/<script\b/i',
+		'embed'            => '/<embed\b/i',
+		'object'           => '/<object\b/i',
+		'form'             => '/<form\b/i',
+		'event attributes' => '/<[a-z][^>]*\son[a-z]+\s*=/i',
+	);
+
+	/**
+	 * What this site removed from a content it stored (2.1.17). On a multisite
+	 * network only super admins have `unfiltered_html`: imported by a site
+	 * administrator, a content silently loses its iframes, scripts and `on*`
+	 * attributes.
+	 *
+	 * @return string[] Kinds of markup present in $sent and fewer in $stored.
+	 */
+	public static function stripped_markup( string $sent, string $stored ): array {
+		$lost = array();
+		foreach ( self::FILTERED_MARKUP as $label => $pattern ) {
+			$before = preg_match_all( $pattern, $sent );
+			if ( $before && preg_match_all( $pattern, $stored ) < $before ) {
+				$lost[] = $label;
+			}
+		}
+		return $lost;
+	}
+
+	/**
+	 * Swap the source address for this site's.
+	 *
+	 * 🔴 Multisite (21/10/2026): when the source is a network ROOT, every URL of
+	 * its subsites starts with the root's address — a link to `/sub2/page/` or a
+	 * file under `/sub2/wp-content/uploads/sites/2/` was swapped to the target,
+	 * where nothing answers. Those URLs are left alone: the subsites named in
+	 * $foreign_paths (WPMVC_Receiver::network_paths(), carried by the file), and
+	 * in any case a `…/wp-content/uploads/sites/N/` file one level down.
+	 *
+	 * @param string[] $foreign_paths Other network sites under the source, relative to it.
+	 */
+	public static function swap_domain( string $content, string $source_base, string $target_base, array $foreign_paths = array() ): string {
 		$source_base = rtrim( $source_base, '/' );
 		$target_base = rtrim( $target_base, '/' );
 		if ( '' === $source_base || $source_base === $target_base ) {
 			return $content;
 		}
-		return (string) preg_replace( '#' . preg_quote( $source_base, '#' ) . '(?=/|")#', $target_base, $content );
+		$foreign = '(?!/[^/"\'\s?\#]+/wp-content/uploads/sites/\d+/)';
+		$paths   = array_filter( array_map( static fn( $p ) => preg_quote( trim( (string) $p, '/' ), '#' ), $foreign_paths ) );
+		if ( $paths ) {
+			$foreign .= '(?!/(?:' . implode( '|', $paths ) . ')(?:[/"\'\s?\#<]|$))';
+		}
+		return (string) preg_replace( '#' . preg_quote( $source_base, '#' ) . '(?=/|")' . $foreign . '#', $target_base, $content );
 	}
 
 	/**

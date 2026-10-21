@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.16
+Stable tag: 2.1.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,6 +82,11 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.17 =
+* Fix: on a multisite network, importing as a site administrator silently loses iframes, scripts and on… attributes — only super admins may publish unfiltered HTML there. The import log now names every content it happened to.
+* Fix: a file exported from the root of a multisite network now lists the network's other sites; at import, their links and files are left as they are instead of being pointed at this site. Files under another site's uploads/sites/N/ folder are recognised even in older export files.
+* Improvement: the connection check answers with the network's other sites, so a migration from a network root leaves their links alone.
 
 = 2.1.16 =
 * Fix: a navigation block placed inside a page (not in the header) kept pointing at the source site's menu after import. It now shows the imported one.
