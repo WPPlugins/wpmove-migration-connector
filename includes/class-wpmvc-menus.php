@@ -30,7 +30,7 @@ class WPMVC_Menus {
 
 	const LINK_BLOCKS = array( 'core/navigation-link', 'core/navigation-submenu' );
 
-	/** Source site over REST — null in file mode, where the file is the source. */
+	/** @var WPMVC_Rest|null Source site over REST — null in file mode, where the file is the source. */
 	private ?WPMVC_Rest $src;
 	private WPMVC_Rest $tgt;
 	private bool $overwrite;
@@ -39,8 +39,10 @@ class WPMVC_Menus {
 	private $mapped;
 	/** @var callable fn( string $title, bool $ok, string $note ) */
 	private $log;
-	/** File mode: the `menus` block of an export file (navigations, classic, refs). */
+	/** @var array|null File mode: the `menus` block of an export file (navigations, classic, refs). */
 	private ?array $file = null;
+	/** @var array<int,int> source navigation id => target id, known once apply() ran. */
+	private array $nav_map = array();
 
 	private array $base_cache = array();
 	private array $link_cache = array();
@@ -96,7 +98,47 @@ class WPMVC_Menus {
 		if ( $nav_map ) {
 			$this->point_headers( $nav_map );
 		}
+		$this->nav_map = $nav_map;
 		return $this->counts;
+	}
+
+	/**
+	 * A navigation placed INSIDE a content (not in the header) was copied with
+	 * the SOURCE navigation id — menus are only migrated at the end of the run.
+	 * Its `ref` designates the source's navigation by construction, so every
+	 * mapped one is pointed at its migrated copy. Call after apply().
+	 *
+	 * @param array<int,string> $contents Target content id => post type, written by this run.
+	 * @return int Contents updated.
+	 */
+	public function point_contents( array $contents ): int {
+		$done = 0;
+		if ( ! $this->nav_map ) {
+			return 0;
+		}
+		foreach ( $contents as $id => $type ) {
+			$base = $this->rest_base( $this->tgt, 'types', (string) $type );
+			$item = null === $base ? null : $this->tgt->get( '/wp/v2/' . $base . '/' . (int) $id . '?context=edit' );
+			if ( ! $item ) {
+				continue;
+			}
+			$changes = array();
+			$new     = self::rewrite_navigation_refs( (string) ( $item['content']['raw'] ?? '' ), $this->nav_map, static fn() => true, $changes );
+			if ( ! $changes ) {
+				continue;
+			}
+			$label = html_entity_decode( (string) ( $item['title']['raw'] ?? '#' . $id ), ENT_QUOTES );
+			$res   = $this->tgt->send( '/wp/v2/' . $base . '/' . (int) $id, 'POST', array( 'content' => $new ) );
+			if ( ! $res['ok'] ) {
+				$this->fail( $label, 'its navigation block could not be pointed at the migrated menu — ' . $res['message'] );
+				continue;
+			}
+			++$done;
+			foreach ( $changes as $from => $to ) {
+				$this->line( $label, true, sprintf( 'navigation block in the content now shows the migrated menu (#%d on the source → #%d)', $from, $to ) );
+			}
+		}
+		return $done;
 	}
 
 	/**

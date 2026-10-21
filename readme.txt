@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.15
+Stable tag: 2.1.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,6 +82,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.16 =
+* Fix: a navigation block placed inside a page (not in the header) kept pointing at the source site's menu after import. It now shows the imported one.
 
 = 2.1.15 =
 * New: export files now carry the site's menus — block navigation menus and classic menus. At import, a "Menus" box (off by default) recreates them here: each link points to the page imported from the same file, or to this site's own page or category with the same address; a link to content that is not here becomes a plain link, still visible. Theme locations are filled only when this site's theme has them and they are free. A menu already imported from the same source is left as is.

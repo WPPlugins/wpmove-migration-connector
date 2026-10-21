@@ -308,10 +308,11 @@ class WPMVC_Portable {
 	 * none here. Append-only like the rest of the file mode: a menu already
 	 * imported from the same source is left as is.
 	 *
-	 * @param array<int,int> $id_map Source post ID → ID created by this import.
+	 * @param array<int,int>    $id_map    Source post ID → ID created by this import.
+	 * @param array<int,string> $nav_posts Contents created here that embed a navigation block.
 	 * @return array<int,array<string,string>> Import log entries.
 	 */
-	private static function import_menus( array $data, array $id_map, string $source_url ): array {
+	private static function import_menus( array $data, array $id_map, string $source_url, array $nav_posts = array() ): array {
 		$label = __( 'Menus', 'wpmove-migration-connector' );
 		if ( ! class_exists( 'WPMVC_Menus' ) || ! isset( $data['menus'] ) || ! is_array( $data['menus'] ) ) {
 			return array(
@@ -322,8 +323,8 @@ class WPMVC_Portable {
 				),
 			);
 		}
-		$log = array();
-		WPMVC_Menus::from_file(
+		$log   = array();
+		$menus = WPMVC_Menus::from_file(
 			$data['menus'],
 			$source_url,
 			WPMVC_Rest::local(),
@@ -339,7 +340,9 @@ class WPMVC_Portable {
 				}
 				$log[] = $entry;
 			}
-		)->apply();
+		);
+		$menus->apply();
+		$menus->point_contents( $nav_posts );
 		return $log;
 	}
 
@@ -551,6 +554,7 @@ class WPMVC_Portable {
 		$errors     = 0;
 		$log        = array();
 		$id_map     = array(); // ID source → ID créé ici : la page d'accueil importée par CE fichier.
+		$nav_posts  = array(); // ID créé ici → type : contenus qui embarquent une navigation (lot B).
 
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
@@ -580,6 +584,9 @@ class WPMVC_Portable {
 				if ( ! empty( $item['source_id'] ) && ! empty( $result['id'] ) ) {
 					$id_map[ (int) $item['source_id'] ] = (int) $result['id'];
 				}
+				if ( ! empty( $result['id'] ) && false !== strpos( (string) ( $item['content'] ?? '' ), '<!-- wp:navigation {' ) ) {
+					$nav_posts[ (int) $result['id'] ] = $type;
+				}
 				$log[] = array(
 					'status' => 'migrated',
 					'title'  => $result['title'],
@@ -598,7 +605,7 @@ class WPMVC_Portable {
 		// liens et la page d'accueil pouvant désigner des pages que ce fichier vient
 		// de créer.
 		if ( ! empty( $want_settings['menus'] ) ) {
-			$log = array_merge( $log, self::import_menus( $data, $id_map, $source_url ) );
+			$log = array_merge( $log, self::import_menus( $data, $id_map, $source_url, $nav_posts ) );
 		}
 		if ( ! empty( $want_settings['identity'] ) || ! empty( $want_settings['general'] ) ) {
 			$log = array_merge( $log, self::import_settings( $data, $want_settings, $id_map ) );
