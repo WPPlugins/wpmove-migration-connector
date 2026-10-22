@@ -478,4 +478,38 @@ class WPMVC_Preflight {
 			'truncated' => count( $rows ) > self::SLUG_CAP,
 		);
 	}
+
+	/**
+	 * Rapport pré-import d'un fichier d'export : ce qu'il contient et ce que
+	 * l'import ferait ICI. Partagé par l'écran (AJAX) et `wp wpmove import --dry-run`.
+	 *
+	 * @param array<string,mixed> $data Fichier décodé.
+	 * @return array<int,array{level:string,text:string}>
+	 */
+	public static function file_findings( array $data ): array {
+		$findings = self::export_findings( self::analyze_export( $data ) );
+		if ( ! empty( $data['settings']['values'] ) ) {
+			$title      = (string) ( $data['settings']['values']['title'] ?? '' );
+			$home       = (string) ( $data['settings']['refs']['page_on_front']['title'] ?? '' );
+			$findings[] = array(
+				'level' => 'info',
+				'text'  => '' !== $home
+					/* translators: 1: site title in the file, 2: homepage title in the file. */
+					? sprintf( __( 'The file also carries the site settings of “%1$s” (homepage: “%2$s”). Tick “Site settings” below to apply them here — off by default.', 'wpmove-migration-connector' ), $title, $home )
+					/* translators: %s: site title in the file. */
+					: sprintf( __( 'The file also carries the site settings of “%s”. Tick “Site settings” below to apply them here — off by default.', 'wpmove-migration-connector' ), $title ),
+			);
+		}
+		$menus = isset( $data['menus'] ) && is_array( $data['menus'] ) ? $data['menus'] : array();
+		$n_nav = count( (array) ( $menus['navigations'] ?? array() ) );
+		$n_cls = count( (array) ( $menus['classic'] ?? array() ) );
+		if ( $n_nav + $n_cls > 0 ) {
+			$findings[] = array(
+				'level' => 'info',
+				/* translators: 1: number of navigation menus, 2: number of classic menus. */
+				'text'  => sprintf( __( 'The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default.', 'wpmove-migration-connector' ), $n_nav, $n_cls ),
+			);
+		}
+		return $findings;
+	}
 }

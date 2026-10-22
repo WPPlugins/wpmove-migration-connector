@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.18
+Stable tag: 2.1.19
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,16 @@ No. The import is append-only: every item becomes a new post. Nothing on the des
 
 No. The file export contains posts, pages and custom post types (text, public custom fields and taxonomy terms). Migrating media files directly between two live sites is handled by the optional premium add-on.
 
+= Can I export and import from the command line? =
+
+Yes, with WP-CLI. Run them as an administrator so WordPress keeps your embeds and can write menus and settings:
+
+`wp wpmove export content.json --types=post,page --taxonomies --user=admin`
+`wp wpmove import content.json --dry-run --user=admin`
+`wp wpmove import content.json --menus --yes --user=admin`
+
+`wp help wpmove <command>` lists every option. The import ends with a non-zero exit code when an item failed, so scripts can tell.
+
 = How do I migrate media or copy content directly between two live sites? =
 
 That is what the premium add-on, WPMove Migration Connector Premium, does. It is distributed from wpmove.app and replaces this free plugin once installed.
@@ -82,6 +92,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.19 =
+* New: WP-CLI commands. `wp wpmove export <file>` and `wp wpmove import <file>` do what the Export and Import screens do — same file, same options, `--dry-run` for the pre-import report. Run them as an administrator (`--user=`). Free, no account, no external service.
 
 = 2.1.18 =
 * New: every imported item remembers where it came from (source site and ID, stored in a private field). A later site-to-site migration from the same source finds it exactly, even renamed, instead of creating a duplicate.

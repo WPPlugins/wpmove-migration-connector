@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.18\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.19\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-21T11:21:23+00:00\n"
+"POT-Creation-Date: 2026-10-21T21:20:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -188,7 +188,7 @@ msgid "General settings"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:122
-#: includes/class-wpmvc-admin.php:478
+#: includes/class-wpmvc-admin.php:455
 msgid "Taxonomies"
 msgstr ""
 
@@ -396,59 +396,41 @@ msgstr ""
 msgid "Import failed."
 msgstr ""
 
-#. translators: 1: site title in the file, 2: homepage title in the file.
-#: includes/class-wpmvc-admin.php:396
-#, php-format
-msgid "The file also carries the site settings of “%1$s” (homepage: “%2$s”). Tick “Site settings” below to apply them here — off by default."
-msgstr ""
-
-#. translators: %s: site title in the file.
-#: includes/class-wpmvc-admin.php:398
-#, php-format
-msgid "The file also carries the site settings of “%s”. Tick “Site settings” below to apply them here — off by default."
-msgstr ""
-
-#. translators: 1: number of navigation menus, 2: number of classic menus.
-#: includes/class-wpmvc-admin.php:408
-#, php-format
-msgid "The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default."
-msgstr ""
-
-#: includes/class-wpmvc-admin.php:426
+#: includes/class-wpmvc-admin.php:403
 msgid "Taxonomy visibility settings saved."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:463
+#: includes/class-wpmvc-admin.php:440
 msgid "REST API visibility"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:464
+#: includes/class-wpmvc-admin.php:441
 msgid "Some content types or taxonomies on this site aren't visible to WPMove because they weren't registered with REST API support. This matters on the site WPMove reads through the REST API: the source for a direct or pull migration, the target for a push."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:465
+#: includes/class-wpmvc-admin.php:442
 msgid "Exposing an item here makes it publicly readable through this site's REST API — not just to WPMove. Only enable what you're comfortable exposing."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:467
+#: includes/class-wpmvc-admin.php:444
 msgid "Content types"
 msgstr ""
 
 #. translators: 1: taxonomy label, 2: comma-separated list of post type names it's attached to.
-#: includes/class-wpmvc-admin.php:486
+#: includes/class-wpmvc-admin.php:463
 #, php-format
 msgid "%1$s — attached to: %2$s"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:495
+#: includes/class-wpmvc-admin.php:472
 msgid "Save"
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:503
+#: includes/class-wpmvc-admin.php:480
 msgid "Forbidden."
 msgstr ""
 
-#: includes/class-wpmvc-admin.php:523
+#: includes/class-wpmvc-admin.php:500
 msgid "Select at least one post type."
 msgstr ""
 
@@ -601,6 +583,24 @@ msgstr ""
 
 #: includes/class-wpmvc-preflight.php:284
 msgid "No conflict detected with the content already on this site."
+msgstr ""
+
+#. translators: 1: site title in the file, 2: homepage title in the file.
+#: includes/class-wpmvc-preflight.php:498
+#, php-format
+msgid "The file also carries the site settings of “%1$s” (homepage: “%2$s”). Tick “Site settings” below to apply them here — off by default."
+msgstr ""
+
+#. translators: %s: site title in the file.
+#: includes/class-wpmvc-preflight.php:500
+#, php-format
+msgid "The file also carries the site settings of “%s”. Tick “Site settings” below to apply them here — off by default."
+msgstr ""
+
+#. translators: 1: number of navigation menus, 2: number of classic menus.
+#: includes/class-wpmvc-preflight.php:510
+#, php-format
+msgid "The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default."
 msgstr ""
 
 #: includes/class-wpmvc-receiver.php:210

@@ -3,7 +3,7 @@
  * Plugin Name:       WPMove Migration Connector
  * Plugin URI:        https://wpmove.app/connector
  * Description:       Export and import WordPress posts, pages and custom post types as a portable file — free, offline, no account required.
- * Version:           2.1.18
+ * Version:           2.1.19
  * Author:            WPMove
  * Author URI:        https://wpmove.app
  * License:           GPLv2 or later
@@ -27,7 +27,7 @@ if ( wpmvc_lite_premium_is_active() ) {
 	return;
 }
 
-define( 'WPMVC_VERSION', '2.1.18' );
+define( 'WPMVC_VERSION', '2.1.19' );
 define( 'WPMVC_FILE', __FILE__ );
 define( 'WPMVC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPMVC_URL', plugin_dir_url( __FILE__ ) );
@@ -76,7 +76,9 @@ if ( ! class_exists( 'WPMVC_Rest_Exposure' ) ) {
 // handlers below (export/import) — is_admin() is true for admin-ajax.php
 // requests too, so this doesn't skip loading them when actually needed,
 // it just avoids the parse cost on every front-end page view.
-if ( is_admin() ) {
+// Même jeu de classes pour `wp wpmove export|import` : sous WP-CLI, is_admin() est faux.
+$wpmvc_cli = defined( 'WP_CLI' ) && WP_CLI;
+if ( is_admin() || $wpmvc_cli ) {
 	require_once __DIR__ . '/includes/class-wpmvc-rewriter.php';
 	if ( ! class_exists( 'WPMVC_Site_Settings' ) ) {
 		require_once __DIR__ . '/includes/class-wpmvc-site-settings.php';
@@ -91,6 +93,10 @@ if ( is_admin() ) {
 	require_once __DIR__ . '/includes/class-wpmvc-portable.php';
 	require_once __DIR__ . '/includes/class-wpmvc-admin.php';
 	new WPMVC_Admin();
+}
+if ( $wpmvc_cli ) {
+	require_once __DIR__ . '/includes/class-wpmvc-cli.php';
+	WP_CLI::add_command( 'wpmove', 'WPMVC_CLI' );
 }
 
 /**
