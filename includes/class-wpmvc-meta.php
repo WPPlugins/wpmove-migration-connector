@@ -54,6 +54,13 @@ class WPMVC_Meta {
 	 */
 	private const ACF_MEDIA_TYPES = array( 'image', 'file', 'gallery' );
 
+	/**
+	 * Ligne de journal, une fois par run, dès qu'un produit WooCommerce est migré.
+	 * Ce que WPMove ne transporte pas encore se dit, sinon la boutique paraît
+	 * migrée alors que ses produits ne le sont qu'en partie.
+	 */
+	public const WOO_NOTICE = 'WooCommerce products are migrated only in part: variations, global attributes, gallery, linked products (upsells, cross-sells, grouped) and reviews do not carry over yet, and a direct migration also loses the product type (every product arrives as simple). Check the products on the target before relying on the shop.';
+
 	private const EXCLUDED = array(
 		// Verrous et attribution : pointent vers des ID utilisateur de la SOURCE.
 		'_edit_lock',
@@ -78,6 +85,13 @@ class WPMVC_Meta {
 		'_thumbnail_id',
 		'_menu_item_object_id',
 		'_menu_item_menu_item_parent',
+		// WooCommerce : produits liés, enfants d'un produit groupé, galerie. Des ID
+		// source qu'aucun chemin ne traduit encore : recopiés, ils désignaient sur
+		// une cible peuplée D'AUTRES objets (mesuré). Absent plutôt que faux.
+		'_upsell_ids',
+		'_crosssell_ids',
+		'_children',
+		'_product_image_gallery',
 		// File d'attente de pings, propre à la source.
 		'_pingme',
 		'_encloseme',

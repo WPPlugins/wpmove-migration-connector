@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.19
+Stable tag: 2.1.20
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.20 =
+* Fix: WooCommerce upsells, cross-sells, grouped-product children and product galleries are no longer copied with the source site's IDs — on a site that already had content, they pointed at unrelated products or images. They are left out until they can be translated, and the log now says, once per run, what a WooCommerce product does not carry over yet.
 
 = 2.1.19 =
 * New: WP-CLI commands. `wp wpmove export <file>` and `wp wpmove import <file>` do what the Export and Import screens do — same file, same options, `--dry-run` for the pre-import report. Run them as an administrator (`--user=`). Free, no account, no external service.

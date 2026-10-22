@@ -569,6 +569,7 @@ class WPMVC_Portable {
 		$log                 = array();
 		$id_map              = array(); // ID source → ID créé ici : la page d'accueil importée par CE fichier.
 		$nav_posts           = array(); // ID créé ici → type : contenus qui embarquent une navigation (lot B).
+		$woo_noted           = false;
 
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
@@ -605,6 +606,14 @@ class WPMVC_Portable {
 					'status' => 'migrated',
 					'title'  => $result['title'],
 				);
+				// Une fois par import : un produit WooCommerce n'arrive qu'en partie.
+				if ( 'product' === $type && ! $woo_noted ) {
+					$woo_noted = true;
+					$log[]     = array(
+						'status' => 'info',
+						'title'  => WPMVC_Meta::WOO_NOTICE,
+					);
+				}
 				if ( ! empty( $result['filtered'] ) ) {
 					$log[] = array(
 						'status'  => 'error',
