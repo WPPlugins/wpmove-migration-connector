@@ -25,7 +25,7 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'preflight', 'origin' );
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin' );
 
 	/**
 	 * Provenance d'un contenu migré : « identité-de-la-source#ID-source », posée sur
@@ -182,6 +182,22 @@ class WPMVC_Receiver {
 						'type'    => 'string',
 						'default' => 'approved',
 						'enum'    => array( 'approved', 'hold' ),
+					),
+					// Avis WooCommerce (capacité `reviews.write`) : type, note, acheteur vérifié.
+					'type'         => array(
+						'type'    => 'string',
+						'default' => 'comment',
+						'enum'    => array( 'comment', 'review' ),
+					),
+					'rating'       => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+						'maximum' => 5,
+					),
+					'verified'     => array(
+						'type'    => 'boolean',
+						'default' => false,
 					),
 					'parent'       => array(
 						'type'              => 'integer',
@@ -382,6 +398,9 @@ class WPMVC_Receiver {
 				'date_gmt'     => (string) $request->get_param( 'date_gmt' ),
 				'status'       => (string) $request->get_param( 'status' ),
 				'parent'       => $parent,
+				'type'         => (string) $request->get_param( 'type' ),
+				'rating'       => (int) $request->get_param( 'rating' ),
+				'verified'     => (bool) $request->get_param( 'verified' ),
 			)
 		);
 
@@ -418,10 +437,20 @@ class WPMVC_Receiver {
 	 * n'a pas `unfiltered_html` — administrateur d'un site de réseau, ou
 	 * DISALLOW_UNFILTERED_HTML — exactement la règle que le cœur applique à un
 	 * article. Auteur, courriel et URL sont assainis dans tous les cas.
+	 *
+	 * Avis WooCommerce (`type` = `review`, capacité `reviews.write`) : la route de
+	 * WooCommerce applique la modération à l'AUTEUR de l'avis (un invité), puis
+	 * notre statut « approuvé » le fait changer de statut — et
+	 * wp_set_comment_status() notifie l'auteur du produit, un courriel par avis
+	 * (mesuré). Ici : même insertion silencieuse que les commentaires, note et
+	 * « acheteur vérifié » passés en meta DANS l'insertion, puis WooCommerce
+	 * recalcule moyenne et comptes du produit (ce qu'il ne fait pas tout seul :
+	 * son recalcul est accroché à des étapes que wp_insert_comment() ne franchit pas).
 	 */
 	public static function insert_comment( array $comment ): ?int {
-		$gmt   = str_replace( 'T', ' ', (string) ( $comment['date_gmt'] ?? '' ) );
-		$local = '' !== $gmt ? get_date_from_gmt( $gmt ) : current_time( 'mysql' );
+		$review = 'review' === ( $comment['type'] ?? 'comment' );
+		$gmt    = str_replace( 'T', ' ', (string) ( $comment['date_gmt'] ?? '' ) );
+		$local  = '' !== $gmt ? get_date_from_gmt( $gmt ) : current_time( 'mysql' );
 
 		$content = (string) ( $comment['content'] ?? '' );
 		if ( ! current_user_can( 'unfiltered_html' ) ) {
@@ -440,8 +469,21 @@ class WPMVC_Receiver {
 				'comment_date_gmt'     => '' !== $gmt ? $gmt : get_gmt_from_date( $local ),
 				'comment_approved'     => 'hold' === ( $comment['status'] ?? 'approved' ) ? 0 : 1,
 				'user_id'              => 0,
+				'comment_type'         => $review ? 'review' : 'comment',
+				'comment_meta'         => $review
+					? array_filter(
+						array(
+							'rating'   => max( 0, min( 5, (int) ( $comment['rating'] ?? 0 ) ) ),
+							'verified' => empty( $comment['verified'] ) ? 0 : 1,
+						)
+					)
+					: array(),
 			)
 		);
+
+		if ( $id && $review && class_exists( 'WC_Comments' ) ) {
+			WC_Comments::clear_transients( (int) ( $comment['post'] ?? 0 ) );
+		}
 
 		return $id ? (int) $id : null;
 	}
