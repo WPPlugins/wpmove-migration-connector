@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.22
+Stable tag: 2.1.23
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ When it receives a direct migration, this plugin also accepts the custom fields 
 
 = Need to migrate directly between two live sites, with media? =
 
-Moving content as a file is perfect for a one-off transfer. If you instead need to copy content **directly between two running WordPress sites over their REST APIs** — including media (featured images and inline files), pull/push modes, post-by-post selection and resumable runs — there is a separate premium add-on, **WPMove Migration Connector Premium**, available from [wpmove.app](https://wpmove.app/why-upgrade/). It pairs with a wpmove.app account and is the practical option when one of the two sites cannot be reached from the internet (localhost, a firewall, a private network). The premium add-on is optional and is **not** required to use this free plugin.
+Moving content as a file is perfect for a one-off transfer. If you instead need to copy content **directly between two running WordPress sites over their REST APIs** — including media (featured images and inline files), import from or export to another site (pull/push), post-by-post selection and resumable runs — there is a separate premium add-on, **WPMove Migration Connector Premium**, available from [wpmove.app](https://wpmove.app/why-upgrade/). It pairs with a wpmove.app account and is the practical option when one of the two sites cannot be reached from the internet (localhost, a firewall, a private network). The premium add-on is optional and is **not** required to use this free plugin.
 
 = Features =
 
@@ -92,6 +92,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.23 =
+* Change: clearer labels for the premium direct modes — "Import from another site" and "Export to another site", the same verbs as the file modes, with a small Pull / Push tag.
 
 = 2.1.22 =
 * New: WooCommerce shops migrate through file export/import too. The export file now carries each product's WooCommerce data — type, prices, stock, attributes, variations, reviews, linked products, category images — and the import rebuilds them with WooCommerce's own API: global attributes are created, linked products point to the imported ones, reviews are added silently. Images and downloadable files are not inside the file: they are used when this site's media library already holds them (same path under uploads/), otherwise they are left out and the import log says so. The pre-import report has a WooCommerce section.

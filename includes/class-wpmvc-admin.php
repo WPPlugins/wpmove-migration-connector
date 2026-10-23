@@ -165,7 +165,7 @@ class WPMVC_Admin {
 					<h2><span class="wpmvc-step">1</span><?php esc_html_e( 'What do you want to do?', 'wpmove-migration-connector' ); ?></h2>
 
 					<div class="wpmvc-modes-group">
-						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Free — works offline, no account needed', 'wpmove-migration-connector' ); ?></span>
+						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Free — with a file, no account needed', 'wpmove-migration-connector' ); ?></span>
 						<div class="wpmvc-modes">
 							<label class="wpmvc-mode">
 								<input type="radio" name="wpmvc_mode" value="import" checked>
@@ -185,18 +185,18 @@ class WPMVC_Admin {
 					</div>
 
 					<div class="wpmvc-modes-group wpmvc-modes-group--premium">
-						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Premium — migrate directly between two live sites', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true"></span></span>
+						<span class="wpmvc-modes-group__label"><?php esc_html_e( 'Premium — directly with another live site', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true"></span></span>
 						<div class="wpmvc-modes">
 							<button type="button" class="wpmvc-mode wpmvc-mode--locked wpmvc-upsell-trigger">
 								<span class="wpmvc-mode__body">
-									<span class="wpmvc-mode__title"><?php esc_html_e( 'This site is the target', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true"></span></span>
-									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Pull content from a remote source site into this one.', 'wpmove-migration-connector' ); ?></span>
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'Import from another site', 'wpmove-migration-connector' ); ?> <span class="wpmvc-mode__tag">Pull</span> <span class="wpmvc-lock" aria-hidden="true"></span></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'This site receives content from a live site. Nothing changes on the other site.', 'wpmove-migration-connector' ); ?></span>
 								</span>
 							</button>
 							<button type="button" class="wpmvc-mode wpmvc-mode--locked wpmvc-upsell-trigger">
 								<span class="wpmvc-mode__body">
-									<span class="wpmvc-mode__title"><?php esc_html_e( 'This site is the source', 'wpmove-migration-connector' ); ?> <span class="wpmvc-lock" aria-hidden="true"></span></span>
-									<span class="wpmvc-mode__desc"><?php esc_html_e( 'Push this site’s content to a remote target site.', 'wpmove-migration-connector' ); ?></span>
+									<span class="wpmvc-mode__title"><?php esc_html_e( 'Export to another site', 'wpmove-migration-connector' ); ?> <span class="wpmvc-mode__tag">Push</span> <span class="wpmvc-lock" aria-hidden="true"></span></span>
+									<span class="wpmvc-mode__desc"><?php esc_html_e( 'This site’s content is copied to a live site. This site is not changed.', 'wpmove-migration-connector' ); ?></span>
 								</span>
 							</button>
 						</div>

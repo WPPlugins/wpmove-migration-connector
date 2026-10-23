@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.21\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.22\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-23T05:44:17+00:00\n"
+"POT-Creation-Date: 2026-10-23T09:18:58+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -237,7 +237,7 @@ msgid "What do you want to do?"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:168
-msgid "Free — works offline, no account needed"
+msgid "Free — with a file, no account needed"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:173
@@ -257,23 +257,23 @@ msgid "Save this site&#8217;s posts, pages and custom post types to a portable f
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:188
-msgid "Premium — migrate directly between two live sites"
+msgid "Premium — directly with another live site"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:192
-msgid "This site is the target"
+msgid "Import from another site"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:193
-msgid "Pull content from a remote source site into this one."
+msgid "This site receives content from a live site. Nothing changes on the other site."
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:198
-msgid "This site is the source"
+msgid "Export to another site"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:199
-msgid "Push this site’s content to a remote target site."
+msgid "This site’s content is copied to a live site. This site is not changed."
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:204

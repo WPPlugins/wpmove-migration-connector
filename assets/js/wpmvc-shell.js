@@ -225,7 +225,8 @@
 		var self    = host( cfg.home_url );
 		var remote  = host( $( '#wpmvc_remote_url' ).val() );
 		var remoteV = remote ? esc( remote ) : '<span class="wpmvc-recap__empty">' + esc( t.not_set ) + '</span>';
-		var title   = $.trim( $( 'input[name="wpmvc_mode"]:checked' ).closest( 'label' ).find( '.wpmvc-mode__title' ).text() );
+		// Sans l'étiquette « Pull »/« Push », réservée aux cartes.
+		var title   = $.trim( $( 'input[name="wpmvc_mode"]:checked' ).closest( 'label' ).find( '.wpmvc-mode__title' ).clone().children( '.wpmvc-mode__tag' ).remove().end().text() );
 		var premium = 'pull' === m || 'push' === m;
 		var from, to, types, opts = [];
 
