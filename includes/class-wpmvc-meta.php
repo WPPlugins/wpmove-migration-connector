@@ -59,7 +59,7 @@ class WPMVC_Meta {
 	 * Ce que WPMove ne transporte pas encore se dit, sinon la boutique paraît
 	 * migrée alors que ses produits ne le sont qu'en partie.
 	 */
-	public const WOO_NOTICE = 'WooCommerce products are migrated only in part: variations, global attributes, gallery, linked products (upsells, cross-sells, grouped) and reviews do not carry over yet, and a direct migration also loses the product type (every product arrives as simple). Check the products on the target before relying on the shop.';
+	public const WOO_NOTICE = 'This file carries no WooCommerce data (exported by a connector older than 2.1.22, or with WooCommerce inactive on the source): products are imported without their variations, global attributes, gallery, linked products and reviews. Export again with an up-to-date connector to bring them.';
 
 	private const EXCLUDED = array(
 		// Verrous et attribution : pointent vers des ID utilisateur de la SOURCE.

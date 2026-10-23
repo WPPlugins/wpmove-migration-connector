@@ -29,9 +29,10 @@ class WPMVC_Portable {
 	 * Export file schema version. 3 adds the optional 'blocks' key (bundled
 	 * reusable Gutenberg blocks referenced by the exported items); 4 adds
 	 * 'settings' (site settings, lot A) and each item's `source_id`; 5 adds
-	 * 'menus' (navigation and classic menus, lot B).
+	 * 'menus' (navigation and classic menus, lot B); 6 adds 'woo' (WooCommerce
+	 * snapshot of the exported products, lot W3 — see WPMVC_Woo_File_Client).
 	 */
-	const FORMAT_VERSION = 5;
+	const FORMAT_VERSION = 6;
 
 	/**
 	 * Other sites of the source's multisite network living under its address
@@ -108,6 +109,22 @@ class WPMVC_Portable {
 		$settings = self::export_settings();
 		if ( $settings ) {
 			$payload['settings'] = $settings;
+		}
+
+		// WooCommerce (lot W3) : ce que `/wc/v3` dit des produits exportés — type,
+		// variations, attributs, avis… — que les meta seules ne permettent pas de
+		// reconstruire. Relu à l'import par le même moteur que pull et push.
+		if ( class_exists( 'WPMVC_Woo_File_Client' ) ) {
+			$product_ids = array();
+			foreach ( $items as $item ) {
+				if ( 'product' === $item['type'] ) {
+					$product_ids[] = (int) $item['source_id'];
+				}
+			}
+			$woo = WPMVC_Woo_File_Client::snapshot( $product_ids );
+			if ( $woo ) {
+				$payload['woo'] = $woo;
+			}
 		}
 
 		// Menus (lot B) : toujours exportés quand le site en a — comme les réglages,
@@ -570,6 +587,8 @@ class WPMVC_Portable {
 		$id_map              = array(); // ID source → ID créé ici : la page d'accueil importée par CE fichier.
 		$nav_posts           = array(); // ID créé ici → type : contenus qui embarquent une navigation (lot B).
 		$woo_noted           = false;
+		$woo                 = self::woo_engine( $data, $source_url, $target_url );
+		$woo_links           = array(); // ID source → [ID créé ici, titre] : produits liés, traduits en fin d'import.
 
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
@@ -577,6 +596,15 @@ class WPMVC_Portable {
 			}
 
 			$type = sanitize_key( $item['type'] ?? 'post' );
+			// 🔴 Un type inconnu ici devient un article ordinaire, juste en dessous :
+			// un produit importé sans WooCommerce actif le deviendrait sans un mot.
+			if ( 'product' === $type && ! post_type_exists( 'product' ) && ! $woo_noted ) {
+				$woo_noted = true;
+				$log[]     = array(
+					'status' => 'info',
+					'title'  => __( 'WooCommerce is not active on this site: products are imported as plain posts, without their type, prices, variations or attributes. Activate WooCommerce, delete these posts and import again.', 'wpmove-migration-connector' ),
+				);
+			}
 			if ( ! post_type_exists( $type ) ) {
 				$type = 'post';
 			}
@@ -593,7 +621,10 @@ class WPMVC_Portable {
 				$item['content'] = WPMVC_Rewriter::rewrite_block_refs( (string) $item['content'], $block_id_map );
 			}
 
-			$result = self::import_post( $item, $type, $source_url, $target_url );
+			// Produit WooCommerce et moteur disponible : ses meta « métier » sont
+			// écrites par l'API de WooCommerce juste après (WPMVC_Woo::MANAGED_META).
+			$skip_meta = ( $woo && 'product' === $type ) ? WPMVC_Woo::MANAGED_META : array();
+			$result    = self::import_post( $item, $type, $source_url, $target_url, $skip_meta );
 			if ( $result['ok'] ) {
 				++$created;
 				if ( ! empty( $item['source_id'] ) && ! empty( $result['id'] ) ) {
@@ -606,12 +637,19 @@ class WPMVC_Portable {
 					'status' => 'migrated',
 					'title'  => $result['title'],
 				);
-				// Une fois par import : un produit WooCommerce n'arrive qu'en partie.
-				if ( 'product' === $type && ! $woo_noted ) {
+				if ( 'product' === $type && $woo && ! empty( $result['id'] ) && ! empty( $item['source_id'] ) ) {
+					$w = $woo->sync_product( (int) $item['source_id'], (int) $result['id'], (string) $result['title'] );
+					if ( $w['links'] ) {
+						$woo_links[ (int) $item['source_id'] ] = array( (int) $result['id'], (string) $result['title'] );
+					}
+					$log = array_merge( $log, self::woo_log( $woo->take_lines() ) );
+				} elseif ( 'product' === $type && ! $woo_noted ) {
+					// Une fois par import : sans données WooCommerce (fichier ancien) ou
+					// sans WooCommerce ici, un produit n'arrive qu'en partie.
 					$woo_noted = true;
 					$log[]     = array(
 						'status' => 'info',
-						'title'  => WPMVC_Meta::WOO_NOTICE,
+						'title'  => empty( $data['woo'] ) ? WPMVC_Meta::WOO_NOTICE : __( "WooCommerce's API could not be used on this site: products are imported without their type, prices model, variations or attributes.", 'wpmove-migration-connector' ),
 					);
 				}
 				if ( ! empty( $result['filtered'] ) ) {
@@ -635,6 +673,15 @@ class WPMVC_Portable {
 			}
 		}
 
+		// Produits liés (ventes incitatives, croisées, groupés) : une fois tous les
+		// produits du fichier créés — table de cet import, puis slug.
+		if ( $woo && $woo_links ) {
+			foreach ( $woo_links as $sid => $row ) {
+				$woo->apply_links( (int) $sid, (int) $row[0], (string) $row[1], static fn( int $id ): int => (int) ( $id_map[ $id ] ?? 0 ) );
+			}
+			$log = array_merge( $log, self::woo_log( $woo->take_lines() ) );
+		}
+
 		// Menus (lot B) puis réglages du site (lot A) : APRÈS les contenus, leurs
 		// liens et la page d'accueil pouvant désigner des pages que ce fichier vient
 		// de créer.
@@ -652,6 +699,66 @@ class WPMVC_Portable {
 			'errors'  => $errors,
 			'log'     => $log,
 		);
+	}
+
+	/**
+	 * Le moteur WooCommerce de cet import (lot W3), ou null : fichier sans
+	 * instantané (exporté avant le format 6, ou WooCommerce inactif à la source),
+	 * WooCommerce inactif ici, ou classes absentes.
+	 *
+	 * Médias : un fichier ne transporte pas de fichiers. Une image de galerie, de
+	 * variation ou de catégorie est retrouvée ici si la médiathèque a été copiée
+	 * (même chemin dans `uploads/`, adresse basculée vers ce site) ; sinon le
+	 * moteur le dit et n'invente rien.
+	 */
+	private static function woo_engine( array $data, string $source_url, string $target_url ): ?WPMVC_Woo {
+		if ( empty( $data['woo'] ) || ! is_array( $data['woo'] ) || ! class_exists( 'WPMVC_Woo' ) || ! class_exists( 'WPMVC_Woo_File_Client' ) ) {
+			return null;
+		}
+		$target = new WPMVC_Woo_Client();
+		if ( ! $target->available() ) {
+			return null;
+		}
+		$woo = new WPMVC_Woo(
+			new WPMVC_Woo_File_Client( $data['woo'] ),
+			$target,
+			static function ( string $url ) use ( $source_url, $target_url ): int {
+				if ( '' === $url ) {
+					return 0;
+				}
+				$here = '' !== $source_url ? WPMVC_Rewriter::swap_domain( $url, $source_url, $target_url, self::$foreign_paths ) : $url;
+				return (int) attachment_url_to_postid( $here );
+			}
+		);
+		// Les avis font partie des données du produit dans le fichier.
+		$woo->set_reviews( true );
+		return $woo;
+	}
+
+	/**
+	 * Lignes du moteur (`[ts] [WOO] [STATUT] titre — message`) au format du journal d'import.
+	 *
+	 * @param string[] $lines
+	 * @return array<int,array<string,string>>
+	 */
+	private static function woo_log( array $lines ): array {
+		$out = array();
+		foreach ( $lines as $line ) {
+			if ( ! preg_match( '/\[WOO\] \[(\w+)\] (.*?) — (.*)$/u', $line, $m ) ) {
+				continue;
+			}
+			$out[] = 'ERROR' === $m[1]
+				? array(
+					'status'  => 'error',
+					'title'   => $m[2],
+					'message' => 'WooCommerce: ' . $m[3],
+				)
+				: array(
+					'status' => 'info',
+					'title'  => $m[2] . ' — WooCommerce: ' . $m[3],
+				);
+		}
+		return $out;
 	}
 
 	/**
@@ -801,7 +908,7 @@ class WPMVC_Portable {
 	 * @param string              $target_url This site base URL.
 	 * @return array{ok:bool,title:string,message:string}
 	 */
-	private static function import_post( array $item, string $type, string $source_url, string $target_url ): array {
+	private static function import_post( array $item, string $type, string $source_url, string $target_url, array $skip_meta = array() ): array {
 		$title   = isset( $item['title'] ) ? (string) $item['title'] : '';
 		$content = isset( $item['content'] ) ? (string) $item['content'] : '';
 		if ( '' !== $source_url ) {
@@ -840,7 +947,7 @@ class WPMVC_Portable {
 		}
 
 		$post_id = (int) $post_id;
-		self::apply_meta( $post_id, $item['meta'] ?? array(), $source_url, $target_url );
+		self::apply_meta( $post_id, array_diff_key( (array) ( $item['meta'] ?? array() ), array_flip( $skip_meta ) ), $source_url, $target_url );
 		self::apply_terms( $post_id, $item['terms'] ?? array() );
 		// Provenance (WPMVC_Receiver::ORIGIN_KEY) : l'import reste append-only, mais
 		// une migration directe ultérieure depuis la même source retrouvera ce

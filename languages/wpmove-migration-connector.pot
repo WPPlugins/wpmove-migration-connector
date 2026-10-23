@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.19\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.21\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-21T21:20:00+00:00\n"
+"POT-Creation-Date: 2026-10-23T05:44:17+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -321,7 +321,7 @@ msgid "Import these types"
 msgstr ""
 
 #: includes/class-wpmvc-admin.php:256
-#: includes/class-wpmvc-portable.php:182
+#: includes/class-wpmvc-portable.php:199
 msgid "Site settings"
 msgstr ""
 
@@ -485,52 +485,60 @@ msgstr ""
 msgid "Menu “%1$s”: the “%2$s” location already shows a menu on the target; that one stays in place."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:189
+#: includes/class-wpmvc-portable.php:206
 msgid "This file carries no site settings (it was exported by an older version of the connector)."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:201
+#: includes/class-wpmvc-portable.php:218
 msgid "This site’s settings cannot be read with this account."
 msgstr ""
 
 #. translators: 1: setting name, 2: reason.
 #. translators: 1: setting name, 2: new value.
-#: includes/class-wpmvc-portable.php:269
-#: includes/class-wpmvc-portable.php:309
+#: includes/class-wpmvc-portable.php:286
+#: includes/class-wpmvc-portable.php:326
 #, php-format
 msgid "Site setting — %1$s: %2$s"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:272
+#: includes/class-wpmvc-portable.php:289
 msgid "skipped, the page or media it points to is not on this site (the file mode carries no media)"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:273
+#: includes/class-wpmvc-portable.php:290
 msgid "skipped, it cannot be applied safely"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:280
+#: includes/class-wpmvc-portable.php:297
 msgid "Site settings: already identical on this site, nothing changed."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:289
+#: includes/class-wpmvc-portable.php:306
 msgid "refused by this site"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:329
+#: includes/class-wpmvc-portable.php:346
 msgid "Menus"
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:335
+#: includes/class-wpmvc-portable.php:352
 msgid "This file carries no menus (the source had none, or it was exported by an older version of the connector)."
 msgstr ""
 
-#: includes/class-wpmvc-portable.php:548
+#: includes/class-wpmvc-portable.php:565
 msgid "The file does not contain any items to import."
 msgstr ""
 
+#: includes/class-wpmvc-portable.php:605
+msgid "WooCommerce is not active on this site: products are imported as plain posts, without their type, prices, variations or attributes. Activate WooCommerce, delete these posts and import again."
+msgstr ""
+
+#: includes/class-wpmvc-portable.php:652
+msgid "WooCommerce's API could not be used on this site: products are imported without their type, prices model, variations or attributes."
+msgstr ""
+
 #. translators: %s: removed markup, e.g. "iframe, script".
-#: includes/class-wpmvc-portable.php:614
+#: includes/class-wpmvc-portable.php:661
 #, php-format
 msgid "this site removed %s from the content: your account cannot publish unfiltered HTML (on a multisite network, only super admins can) — import with a super-admin account to keep them"
 msgstr ""
@@ -603,35 +611,39 @@ msgstr ""
 msgid "The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:210
+#: includes/class-wpmvc-preflight.php:527
+msgid "Product images and downloadable files are not inside the file: they are used if this site's media library already holds them (same path under uploads/), otherwise they are left out and the import log says so."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:226
 msgid "Unknown post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:217
+#: includes/class-wpmvc-receiver.php:233
 msgid "This account cannot edit this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:232
+#: includes/class-wpmvc-receiver.php:248
 msgid "Reading or writing meta through the connector requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:315
+#: includes/class-wpmvc-receiver.php:331
 msgid "The pre-migration report requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:369
+#: includes/class-wpmvc-receiver.php:385
 msgid "The parent comment does not belong to this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:391
+#: includes/class-wpmvc-receiver.php:410
 msgid "The comment could not be written."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:458
+#: includes/class-wpmvc-receiver.php:500
 msgid "Authentication required."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:465
+#: includes/class-wpmvc-receiver.php:507
 msgid "This account cannot edit content on this site."
 msgstr ""
 
@@ -685,4 +697,38 @@ msgstr ""
 
 #: includes/class-wpmvc-site-settings.php:198
 msgid "Posts per page"
+msgstr ""
+
+#: includes/class-wpmvc-woo.php:183
+msgid "WooCommerce's data cannot be read on the source (WooCommerce inactive, or the account lacks the manage_woocommerce capability): products would migrate as plain content, without their type, prices, variations or attributes."
+msgstr ""
+
+#. translators: %d: number of products.
+#: includes/class-wpmvc-woo.php:211
+#, php-format
+msgid "WooCommerce is not active on the target (or the account lacks the manage_woocommerce capability): the %d product(s) would arrive as plain content that the shop does not list. Activate WooCommerce on the target before migrating."
+msgstr ""
+
+#. translators: 1: number of products, 2: number of variable products, 3: number of grouped products.
+#: includes/class-wpmvc-woo.php:218
+#, php-format
+msgid "%1$d product(s), including %2$d variable and %3$d grouped, will be migrated through WooCommerce: type, prices, stock, attributes, variations, gallery, downloadable files and linked products. Global attributes missing on the target are created there."
+msgstr ""
+
+#. translators: %d: number of product reviews.
+#: includes/class-wpmvc-woo.php:225
+#, php-format
+msgid "%d product review(s) will not be copied: \"Import comments\" is off."
+msgstr ""
+
+#. translators: %d: number of product reviews.
+#: includes/class-wpmvc-woo.php:232
+#, php-format
+msgid "%d product review(s) will be copied with their rating, silently (no email to the product author)."
+msgstr ""
+
+#. translators: %d: number of product reviews.
+#: includes/class-wpmvc-woo.php:234
+#, php-format
+msgid "%d product review(s) will be copied, but WooCommerce on the target may email the product author for each one — install or update the connector on the target (2.1.21 or later) to avoid it."
 msgstr ""

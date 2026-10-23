@@ -510,6 +510,28 @@ class WPMVC_Preflight {
 				'text'  => sprintf( __( 'The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default.', 'wpmove-migration-connector' ), $n_nav, $n_cls ),
 			);
 		}
+
+		// WooCommerce (lot W3) : le même diagnostic que pull et push, la source
+		// étant l'instantané du fichier. Un fichier ne transporte aucun fichier.
+		$has_products = false;
+		foreach ( (array) ( $data['items'] ?? array() ) as $item ) {
+			if ( 'product' === ( $item['type'] ?? '' ) ) {
+				$has_products = true;
+				break;
+			}
+		}
+		if ( $has_products && ! empty( $data['woo'] ) && class_exists( 'WPMVC_Woo' ) && class_exists( 'WPMVC_Woo_File_Client' ) ) {
+			$findings   = array_merge( $findings, WPMVC_Woo::preflight( new WPMVC_Woo_File_Client( (array) $data['woo'] ), new WPMVC_Woo_Client(), true, true ) );
+			$findings[] = array(
+				'level' => 'info',
+				'text'  => __( 'Product images and downloadable files are not inside the file: they are used if this site\'s media library already holds them (same path under uploads/), otherwise they are left out and the import log says so.', 'wpmove-migration-connector' ),
+			);
+		} elseif ( $has_products && empty( $data['woo'] ) ) {
+			$findings[] = array(
+				'level' => 'warn',
+				'text'  => WPMVC_Meta::WOO_NOTICE,
+			);
+		}
 		return $findings;
 	}
 }

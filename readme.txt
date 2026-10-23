@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.21
+Stable tag: 2.1.22
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.22 =
+* New: WooCommerce shops migrate through file export/import too. The export file now carries each product's WooCommerce data — type, prices, stock, attributes, variations, reviews, linked products, category images — and the import rebuilds them with WooCommerce's own API: global attributes are created, linked products point to the imported ones, reviews are added silently. Images and downloadable files are not inside the file: they are used when this site's media library already holds them (same path under uploads/), otherwise they are left out and the import log says so. The pre-import report has a WooCommerce section.
+* Fix: importing products on a site where WooCommerce is not active turned them into plain posts without a word; the import log now says so.
 
 = 2.1.21 =
 * New: when WPMove migrates a WooCommerce shop to this site, product reviews are written silently — no email to the product author for each migrated review — with their rating and "verified owner" badge, and the product's average rating is recalculated.
