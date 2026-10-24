@@ -199,6 +199,9 @@
 		if ( $( '#wpmvc_imp_site_menus' ).is( ':checked' ) ) {
 			fd.append( 'site_menus', '1' );
 		}
+		if ( $( '#wpmvc_imp_site_widgets' ).is( ':checked' ) ) {
+			fd.append( 'site_widgets', '1' );
+		}
 
 		$.ajax( {
 			url: WPMVCAdmin.ajax_url,

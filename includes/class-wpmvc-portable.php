@@ -30,9 +30,11 @@ class WPMVC_Portable {
 	 * reusable Gutenberg blocks referenced by the exported items); 4 adds
 	 * 'settings' (site settings, lot A) and each item's `source_id`; 5 adds
 	 * 'menus' (navigation and classic menus, lot B); 6 adds 'woo' (WooCommerce
-	 * snapshot of the exported products, lot W3 — see WPMVC_Woo_File_Client).
+	 * snapshot of the exported products, lot W3 — see WPMVC_Woo_File_Client); 7
+	 * adds 'widgets' (active widget areas and their widgets, lot D4 — see
+	 * WPMVC_Widgets::export_block()).
 	 */
-	const FORMAT_VERSION = 6;
+	const FORMAT_VERSION = 7;
 
 	/**
 	 * Other sites of the source's multisite network living under its address
@@ -101,7 +103,14 @@ class WPMVC_Portable {
 		// circule quand même, caché dans les articles qui le référencent — sans
 		// ça, l'import recrée des articles dont le `ref` ne désigne rien sur le
 		// site cible. Voir todo-features/retours-dareth-2026-09-10.md § 6.
-		$blocks = self::export_referenced_blocks( $items );
+		// Widgets (lot D4) : lus AVANT les blocs réutilisables, ceux qu'un widget de
+		// blocs référence devant voyager avec le fichier comme ceux des contenus.
+		$widgets = class_exists( 'WPMVC_Widgets' ) ? WPMVC_Widgets::export_block() : array( 'zones' => array() );
+		$carried = $items;
+		foreach ( $widgets['zones'] ? WPMVC_Widgets::block_contents( $widgets ) : array() as $content ) {
+			$carried[] = array( 'content' => $content );
+		}
+		$blocks = self::export_referenced_blocks( $carried );
 		if ( ! empty( $blocks ) ) {
 			$payload['blocks'] = $blocks;
 		}
@@ -135,6 +144,10 @@ class WPMVC_Portable {
 			if ( $menus['navigations'] || $menus['classic'] ) {
 				$payload['menus'] = $menus;
 			}
+		}
+		// Widgets (lot D4) : même principe, appliqués seulement si on le demande à l'import.
+		if ( $widgets['zones'] ) {
+			$payload['widgets'] = $widgets;
 		}
 
 		return $payload;
@@ -373,6 +386,59 @@ class WPMVC_Portable {
 		);
 		$menus->apply();
 		$menus->point_contents( $nav_posts );
+		return $log;
+	}
+
+	/**
+	 * Apply the file's widgets here (lot D4, opt-in), with the same engine as the
+	 * direct modes (WPMVC_Widgets) and the same rules: only into widget areas that
+	 * exist, are active and are EMPTY here (a second import of the same file
+	 * duplicates nothing); menus and reusable blocks found by the slug the file
+	 * carries (or the blocks this import created), media by file — used when this
+	 * site's library already holds them (same path under uploads/), never
+	 * invented. Closed plugin widgets go through this site's receiver.
+	 *
+	 * @param array<int,int> $block_id_map Source reusable block ID → ID created by this import.
+	 * @return array<int,array<string,string>> Import log entries.
+	 */
+	private static function import_widgets( array $data, array $block_id_map, string $source_url, string $target_url ): array {
+		$label = __( 'Widgets', 'wpmove-migration-connector' );
+		if ( ! class_exists( 'WPMVC_Widgets' ) || empty( $data['widgets']['zones'] ) || ! is_array( $data['widgets'] ) ) {
+			return array(
+				array(
+					'status'  => 'error',
+					'title'   => $label,
+					'message' => __( 'This file carries no widgets (the source had none in a widget area, or it was exported by an older version of the connector).', 'wpmove-migration-connector' ),
+				),
+			);
+		}
+		$log     = array();
+		$foreign = self::$foreign_paths;
+		$widgets = WPMVC_Widgets::from_file(
+			$data['widgets'],
+			WPMVC_Rest::local(),
+			static function ( string $url ) use ( $source_url, $target_url, $foreign ): ?array {
+				$here = '' !== $source_url ? WPMVC_Rewriter::swap_domain( $url, $source_url, $target_url, $foreign ) : $url;
+				$id   = (int) attachment_url_to_postid( $here );
+				return $id ? array(
+					'id'  => $id,
+					'url' => (string) wp_get_attachment_url( $id ),
+				) : null;
+			},
+			static fn( string $type, int $source_id ): int => 'wp_block' === $type ? (int) ( $block_id_map[ $source_id ] ?? 0 ) : 0,
+			static fn( string $text ): string => '' !== $source_url ? WPMVC_Rewriter::swap_domain( $text, $source_url, $target_url, $foreign ) : $text,
+			static function ( string $title, bool $ok, string $note ) use ( &$log ): void {
+				$entry = array(
+					'status' => $ok ? 'migrated' : 'error',
+					'title'  => $title,
+				);
+				if ( '' !== $note ) {
+					$entry['message'] = $note;
+				}
+				$log[] = $entry;
+			}
+		);
+		$widgets->apply();
 		return $log;
 	}
 
@@ -687,6 +753,10 @@ class WPMVC_Portable {
 		// de créer.
 		if ( ! empty( $want_settings['menus'] ) ) {
 			$log = array_merge( $log, self::import_menus( $data, $id_map, $source_url, $nav_posts ) );
+		}
+		// Widgets (lot D4) : APRÈS les menus, que le widget « Menu de navigation » désigne.
+		if ( ! empty( $want_settings['widgets'] ) ) {
+			$log = array_merge( $log, self::import_widgets( $data, $block_id_map, $source_url, $target_url ) );
 		}
 		if ( ! empty( $want_settings['identity'] ) || ! empty( $want_settings['general'] ) ) {
 			$log = array_merge( $log, self::import_settings( $data, $want_settings, $id_map ) );

@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.25
+Stable tag: 2.1.26
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,6 +34,7 @@ Moving content as a file is perfect for a one-off transfer. If you instead need 
 * Public custom fields and taxonomy terms included.
 * Optional: export the full taxonomy structure (all terms with descriptions and parent-child hierarchy) so it is recreated correctly on import.
 * Optional at import: the source site's settings (homepage, icon, title, formats…) and its menus — navigation and classic menus, with their links pointed at the imported content.
+* Optional at import: its widgets, into the widget areas this site's theme also has and that are still empty, with their menus, images and links pointed at what this site has.
 * No account, no API key, no external connection.
 
 == Installation ==
@@ -62,7 +63,7 @@ Yes, with WP-CLI. Run them as an administrator so WordPress keeps your embeds an
 
 `wp wpmove export content.json --types=post,page --taxonomies --user=admin`
 `wp wpmove import content.json --dry-run --user=admin`
-`wp wpmove import content.json --menus --yes --user=admin`
+`wp wpmove import content.json --menus --widgets --yes --user=admin`
 
 `wp help wpmove <command>` lists every option. The import ends with a non-zero exit code when an item failed, so scripts can tell.
 
@@ -92,6 +93,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.26 =
+* New: widgets travel in export files too (file format 7). The export always carries the active widget areas and their widgets; at import, tick "Widgets" (or `wp wpmove import --widgets`) to apply them. Same rules as the direct modes: only into widget areas that exist and are still empty here — importing the same file twice duplicates nothing — with their menu, images and links pointed at what this site has. A file carries no files: images are linked when this site's media library already holds them (same path under uploads/). Plugin widgets closed to the REST API are written by this site's receiver. The pre-import report lists what will be copied and what cannot be.
 
 = 2.1.25 =
 * Fix: a menu item whose order was 0 — common when a theme or a script created the menu — was refused by WordPress, and the menu arrived empty. Items are now renumbered in their order before they are written.

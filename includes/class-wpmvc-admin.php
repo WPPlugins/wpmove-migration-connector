@@ -257,6 +257,7 @@ class WPMVC_Admin {
 						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_identity"> <?php esc_html_e( 'Homepage and identity (homepage, posts page, site icon and logo)', 'wpmove-migration-connector' ); ?></label>
 						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_general"> <?php esc_html_e( 'General settings (title, tagline, language, timezone, date formats)', 'wpmove-migration-connector' ); ?></label>
 						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_menus"> <?php esc_html_e( 'Menus (navigation and classic menus, links pointed at the imported content)', 'wpmove-migration-connector' ); ?></label>
+						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_site_widgets"> <?php esc_html_e( 'Widgets (only into widget areas that exist and are empty on this site; menus and images linked to the imported ones)', 'wpmove-migration-connector' ); ?></label>
 						<p class="wpmvc-hint"><?php esc_html_e( 'Off by default: they replace this site’s own settings. The file carries no media, so the site icon and logo are only applied if the same file is already in this site’s library.', 'wpmove-migration-connector' ); ?></p>
 					</div>
 					<p class="wpmvc-hint"><?php esc_html_e( 'Items are added as new posts — nothing on this site is overwritten or deleted. If the export included the taxonomy structure, all terms are recreated before posts are imported.', 'wpmove-migration-connector' ); ?></p>
@@ -351,6 +352,8 @@ class WPMVC_Admin {
 				'general'  => ! empty( $_POST['site_general'] ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
 				'menus'    => ! empty( $_POST['site_menus'] ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+				'widgets'  => ! empty( $_POST['site_widgets'] ),
 			)
 		);
 		if ( empty( $result['ok'] ) ) {

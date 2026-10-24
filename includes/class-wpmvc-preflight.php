@@ -510,6 +510,26 @@ class WPMVC_Preflight {
 				'text'  => sprintf( __( 'The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default.', 'wpmove-migration-connector' ), $n_nav, $n_cls ),
 			);
 		}
+		// Widgets (lot D4) : ce que le fichier porte, puis le même plan que l'import, sur CE site.
+		$wgt = isset( $data['widgets'] ) && is_array( $data['widgets'] ) ? $data['widgets'] : array();
+		if ( ! empty( $wgt['zones'] ) && class_exists( 'WPMVC_Widgets' ) ) {
+			$findings[] = array(
+				'level' => 'info',
+				/* translators: 1: number of widgets, 2: number of widget areas. */
+				'text'  => sprintf( __( 'The file also carries %1$d widget(s) in %2$d widget area(s). Tick “Widgets” below to import them — off by default.', 'wpmove-migration-connector' ), count( (array) ( $wgt['widgets'] ?? array() ) ), count( (array) $wgt['zones'] ) ),
+			);
+			WPMVC_Widgets::preflight_findings(
+				null,
+				WPMVC_Rest::local(),
+				static function ( string $level, string $text ) use ( &$findings ): void {
+					$findings[] = array(
+						'level' => $level,
+						'text'  => $text,
+					);
+				},
+				$wgt
+			);
+		}
 
 		// WooCommerce (lot W3) : le même diagnostic que pull et push, la source
 		// étant l'instantané du fichier. Un fichier ne transporte aucun fichier.

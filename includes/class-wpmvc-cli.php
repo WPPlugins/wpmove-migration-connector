@@ -82,6 +82,9 @@ class WPMVC_CLI {
 	 * [--menus]
 	 * : Also import the menus carried by the file.
 	 *
+	 * [--widgets]
+	 * : Also import the widgets carried by the file (only into empty widget areas).
+	 *
 	 * [--identity]
 	 * : Apply the file's homepage, posts page, site icon and logo.
 	 *
@@ -97,7 +100,7 @@ class WPMVC_CLI {
 	 * ## EXAMPLES
 	 *
 	 *     wp wpmove import export.json --dry-run
-	 *     wp wpmove import export.json --menus --yes
+	 *     wp wpmove import export.json --menus --widgets --yes
 	 *
 	 * @param array<int,string>    $args  Arguments positionnels.
 	 * @param array<string,string> $assoc Options.
@@ -134,6 +137,7 @@ class WPMVC_CLI {
 				'identity' => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'identity', false ),
 				'general'  => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'general', false ),
 				'menus'    => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'menus', false ),
+				'widgets'  => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'widgets', false ),
 			)
 		);
 		if ( empty( $result['ok'] ) ) {
