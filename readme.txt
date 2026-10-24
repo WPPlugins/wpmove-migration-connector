@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.24
+Stable tag: 2.1.25
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.25 =
+* Fix: a menu item whose order was 0 — common when a theme or a script created the menu — was refused by WordPress, and the menu arrived empty. Items are now renumbered in their order before they are written.
 
 = 2.1.24 =
 * New: the receiver endpoint gains `POST /wpmvc/v1/widgets` (announced as `widgets.write` by `/ping`, administrator only). When wpmove.app migrates widgets to this site, plugin widgets that keep their settings closed to the REST API are created here through it — signed with this site's keys and saved by WordPress's own widget route, so the widget's own validation applies. Without it they cannot be copied.

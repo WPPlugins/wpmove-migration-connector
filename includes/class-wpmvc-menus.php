@@ -451,6 +451,12 @@ class WPMVC_Menus {
 	/** Parents before children, menu order kept; an orphan goes to the root. Pure. */
 	public static function order_items( array $items ): array {
 		usort( $items, static fn( $a, $b ) => (int) ( $a['menu_order'] ?? 0 ) <=> (int) ( $b['menu_order'] ?? 0 ) );
+		// Renumérotés 1, 2, 3… dans cet ordre : la route /menu-items refuse un ordre
+		// inférieur à 1, et un élément créé par programme vaut souvent 0 (menu
+		// alors copié VIDE, mesuré sur le banc le 24/10/2026).
+		foreach ( array_keys( $items ) as $k ) {
+			$items[ $k ]['menu_order'] = $k + 1;
+		}
 		$ids     = array_flip( array_map( static fn( $i ) => (int) ( $i['id'] ?? 0 ), $items ) );
 		$done    = array();
 		$ordered = array();

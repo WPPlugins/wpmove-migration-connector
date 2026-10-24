@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.24\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.25\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-24T07:53:56+00:00\n"
+"POT-Creation-Date: 2026-10-24T09:14:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -434,23 +434,23 @@ msgstr ""
 msgid "Select at least one post type."
 msgstr ""
 
-#: includes/class-wpmvc-menus.php:776
+#: includes/class-wpmvc-menus.php:782
 msgid "Menus will be skipped: the account on the source cannot read them (an administrator account is required)."
 msgstr ""
 
-#: includes/class-wpmvc-menus.php:780
+#: includes/class-wpmvc-menus.php:786
 msgid "Menus: the source has none to copy."
 msgstr ""
 
 #. translators: %s: a menu name, quoted.
-#: includes/class-wpmvc-menus.php:790
+#: includes/class-wpmvc-menus.php:796
 #, php-format
 msgctxt "quoted title"
 msgid "“%s”"
 msgstr ""
 
 #. translators: 1: number of menus, 2: their names.
-#: includes/class-wpmvc-menus.php:796
+#: includes/class-wpmvc-menus.php:802
 #, php-format
 msgid "%1$d navigation menu will be copied: %2$s."
 msgid_plural "%1$d navigation menus will be copied: %2$s."
@@ -458,29 +458,29 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: template part name, 2: menu name.
-#: includes/class-wpmvc-menus.php:818
+#: includes/class-wpmvc-menus.php:824
 #, php-format
 msgid "The target’s “%1$s” will show the migrated menu “%2$s” (a customisation you can revert from the site editor)."
 msgstr ""
 
-#: includes/class-wpmvc-menus.php:828
+#: includes/class-wpmvc-menus.php:834
 msgid "The target’s header keeps its own menu. To show a migrated one, pick it in Appearance → Editor → Navigation after the migration."
 msgstr ""
 
 #. translators: %s: menu name.
-#: includes/class-wpmvc-menus.php:838
+#: includes/class-wpmvc-menus.php:844
 #, php-format
 msgid "Menu “%s” will be copied."
 msgstr ""
 
 #. translators: 1: menu name, 2: theme location slug.
-#: includes/class-wpmvc-menus.php:842
+#: includes/class-wpmvc-menus.php:848
 #, php-format
 msgid "Menu “%1$s”: the target’s theme has no “%2$s” location — the menu will be copied but not placed."
 msgstr ""
 
 #. translators: 1: menu name, 2: theme location slug.
-#: includes/class-wpmvc-menus.php:845
+#: includes/class-wpmvc-menus.php:851
 #, php-format
 msgid "Menu “%1$s”: the “%2$s” location already shows a menu on the target; that one stays in place."
 msgstr ""
