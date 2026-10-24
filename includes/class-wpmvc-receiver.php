@@ -25,7 +25,7 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin' );
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin', 'widgets.write' );
 
 	/**
 	 * Provenance d'un contenu migré : « identité-de-la-source#ID-source », posée sur
@@ -137,6 +137,27 @@ class WPMVC_Receiver {
 					'origin'  => array(
 						'required' => true,
 						'type'     => 'string',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_REST,
+			'/widgets',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'handle_write_widget' ),
+				'permission_callback' => array( $this, 'can_write_widgets' ),
+				'args'                => array(
+					'id_base'  => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_key',
+					),
+					'instance' => array(
+						'required' => true,
+						'type'     => 'object',
 					),
 				),
 			)
@@ -355,6 +376,70 @@ class WPMVC_Receiver {
 
 		$report['ok'] = true;
 		return new WP_REST_Response( $report, 200 );
+	}
+
+	/**
+	 * Mêmes droits que la gestion des widgets dans l'administration
+	 * (`edit_theme_options`), plus l'administrateur : l'instance d'un widget
+	 * d'extension contient souvent du HTML que seul un administrateur saisit.
+	 */
+	public function can_write_widgets() {
+		$allowed = $this->can_use_receiver();
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
+		if ( ! current_user_can( 'edit_theme_options' ) || ! current_user_can( 'manage_options' ) ) {
+			return new WP_Error(
+				'wpmvc_forbidden',
+				__( 'Writing widgets through the connector requires an administrator account.', 'wpmove-migration-connector' ),
+				array( 'status' => 403 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Crée un widget d'extension « fermé » (sans `show_instance_in_rest`), rangé
+	 * dans les widgets inactifs — le client le place ensuite par
+	 * `POST /wp/v2/sidebars/{id}`, comme les autres (lot D2).
+	 *
+	 * Raison d'être (mesuré le 23/10/2026) : la route du cœur refuse `raw` pour
+	 * un tel widget, et sa forme `encoded` + `hash` est signée avec les clés du
+	 * site qui l'a produite — inécrivable sur un autre site. Ici l'instance arrive
+	 * en JSON (tableaux et scalaires seulement, jamais d'objet), est signée avec
+	 * les clés de CE site, puis passe par la route du cœur elle-même : même
+	 * chemin que l'enregistrement du formulaire (`update()` du widget, donc sa
+	 * propre validation), même rangement. Rien n'est écrit à la main dans les
+	 * options.
+	 */
+	public function handle_write_widget( WP_REST_Request $request ) {
+		global $wp_widget_factory;
+		$id_base = (string) $request->get_param( 'id_base' );
+		if ( ! $wp_widget_factory || ! $wp_widget_factory->get_widget_object( $id_base ) ) {
+			return new WP_Error(
+				'wpmvc_unknown_widget',
+				__( 'This widget type does not exist on this site.', 'wpmove-migration-connector' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		$serialized = serialize( (array) $request->get_param( 'instance' ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- format attendu par la route du cœur.
+		$inner      = new WP_REST_Request( 'POST', '/wp/v2/widgets' );
+		$inner->set_body_params(
+			array(
+				'id_base'  => $id_base,
+				'sidebar'  => 'wp_inactive_widgets',
+				'instance' => array(
+					'encoded' => base64_encode( $serialized ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- format de la route du cœur.
+					'hash'    => wp_hash( $serialized ),
+				),
+			)
+		);
+		$response = rest_do_request( $inner );
+		if ( $response->is_error() ) {
+			return $response->as_error();
+		}
+		return new WP_REST_Response( $response->get_data(), 201 );
 	}
 
 	/**
