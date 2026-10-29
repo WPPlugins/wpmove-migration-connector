@@ -233,6 +233,10 @@ class WPMVC_Admin {
 							<input type="checkbox" id="wpmvc_exp_taxonomies" checked>
 							<?php esc_html_e( 'Include full taxonomy structure (all terms with hierarchy and descriptions)', 'wpmove-migration-connector' ); ?>
 						</label>
+						<label class="wpmvc-check">
+							<input type="checkbox" id="wpmvc_exp_authors">
+							<?php esc_html_e( 'Include the authors (name, email, role and bio of each item’s author: personal data)', 'wpmove-migration-connector' ); ?>
+						</label>
 					</div>
 					<p class="wpmvc-hint"><?php esc_html_e( 'Media files are not included in the file export. Use a wpmove.app account to migrate media between live sites.', 'wpmove-migration-connector' ); ?></p>
 					<button type="button" class="wpmvc-btn wpmvc-btn--primary wpmvc-btn--lg" id="wpmvc-export"><?php esc_html_e( 'Export to file', 'wpmove-migration-connector' ); ?></button>
@@ -251,6 +255,12 @@ class WPMVC_Admin {
 						<?php foreach ( $this->file_mode_post_types() as $pt ) : ?>
 						<label class="wpmvc-check"><input type="checkbox" class="wpmvc-imp-ptype" value="<?php echo esc_attr( $pt->name ); ?>" checked> <?php echo esc_html( $pt->label ); ?></label>
 						<?php endforeach; ?>
+					</div>
+					<div class="wpmvc-field">
+						<span class="wpmvc-label"><?php esc_html_e( 'Authors', 'wpmove-migration-connector' ); ?></span>
+						<label class="wpmvc-check"><input type="checkbox" id="wpmvc_imp_authors"> <?php esc_html_e( 'Keep the authors (found on this site by email, or created here without any email sent — the file must have been exported with its authors)', 'wpmove-migration-connector' ); ?></label>
+						<?php /* Jamais cochée au chargement : affichée par le rapport pré-import quand il nomme des administrateurs à créer. */ ?>
+						<label class="wpmvc-check wpmvc-hidden" id="wpmvc-imp-keep-admins-row"><input type="checkbox" id="wpmvc_imp_keep_admins"> <?php esc_html_e( 'Keep the administrator role', 'wpmove-migration-connector' ); ?></label>
 					</div>
 					<div class="wpmvc-field">
 						<span class="wpmvc-label"><?php esc_html_e( 'Site settings', 'wpmove-migration-connector' ); ?></span>
@@ -302,7 +312,8 @@ class WPMVC_Admin {
 		$types              = $this->post_types();
 		$status             = sanitize_key( $this->post( 'post_status' ) ?: 'any' );
 		$include_taxonomies = ! empty( $_POST['include_taxonomies'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
-		$payload            = WPMVC_Portable::export( $types, $status, $include_taxonomies );
+		$include_authors    = ! empty( $_POST['include_authors'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		$payload            = WPMVC_Portable::export( $types, $status, $include_taxonomies, $include_authors );
 
 		$host     = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'site';
 		$filename = 'wpmove-export-' . sanitize_file_name( (string) $host ) . '-' . gmdate( 'Ymd-His' ) . '.json';
@@ -347,13 +358,17 @@ class WPMVC_Admin {
 			$this->post_types(),
 			array(
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
-				'identity' => ! empty( $_POST['site_identity'] ),
+				'identity'    => ! empty( $_POST['site_identity'] ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
-				'general'  => ! empty( $_POST['site_general'] ),
+				'general'     => ! empty( $_POST['site_general'] ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
-				'menus'    => ! empty( $_POST['site_menus'] ),
+				'menus'       => ! empty( $_POST['site_menus'] ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
-				'widgets'  => ! empty( $_POST['site_widgets'] ),
+				'widgets'     => ! empty( $_POST['site_widgets'] ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+				'authors'     => ! empty( $_POST['import_authors'] ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+				'keep_admins' => ! empty( $_POST['import_authors'] ) && ! empty( $_POST['authors_keep_admins'] ),
 			)
 		);
 		if ( empty( $result['ok'] ) ) {
@@ -388,7 +403,8 @@ class WPMVC_Admin {
 			wp_send_json_error( array( 'message' => __( 'This is not a valid WPMove Migration Connector export file.', 'wpmove-migration-connector' ) ) );
 		}
 
-		wp_send_json_success( array( 'findings' => WPMVC_Preflight::file_findings( $data ) ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified in guard().
+		wp_send_json_success( array( 'findings' => WPMVC_Preflight::file_findings( $data, ! empty( $_POST['authors_keep_admins'] ) ) ) );
 	}
 
 	/**

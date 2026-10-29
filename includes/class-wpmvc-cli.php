@@ -40,6 +40,9 @@ class WPMVC_CLI {
 	 * [--taxonomies]
 	 * : Include the full taxonomy structure (hierarchy, descriptions).
 	 *
+	 * [--authors]
+	 * : Include the authors' accounts (name, email, role, bio — personal data).
+	 *
 	 * [--force]
 	 * : Overwrite the file if it exists.
 	 *
@@ -59,7 +62,8 @@ class WPMVC_CLI {
 		$payload = WPMVC_Portable::export(
 			$this->list_option( $assoc, 'types', 'post,page' ),
 			sanitize_key( (string) ( $assoc['status'] ?? 'any' ) ) ?: 'any',
-			(bool) \WP_CLI\Utils\get_flag_value( $assoc, 'taxonomies', false )
+			(bool) \WP_CLI\Utils\get_flag_value( $assoc, 'taxonomies', false ),
+			(bool) \WP_CLI\Utils\get_flag_value( $assoc, 'authors', false )
 		);
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- CLI writes the file the user named.
 		if ( false === file_put_contents( $file, (string) wp_json_encode( $payload ) ) ) {
@@ -91,6 +95,12 @@ class WPMVC_CLI {
 	 * [--general]
 	 * : Apply the file's title, tagline, language, timezone and date formats.
 	 *
+	 * [--authors]
+	 * : Give each item its author (file exported with --authors): matched here by email, or created without any email sent.
+	 *
+	 * [--authors-keep-admins]
+	 * : With --authors, create the source's administrators as administrators (editors otherwise).
+	 *
 	 * [--dry-run]
 	 * : Show the pre-import report, write nothing.
 	 *
@@ -117,8 +127,10 @@ class WPMVC_CLI {
 			WP_CLI::error( 'This is not a valid WPMove Migration Connector export file.' );
 		}
 
+		$authors     = (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'authors', false );
+		$keep_admins = $authors && (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'authors-keep-admins', false );
 		if ( \WP_CLI\Utils\get_flag_value( $assoc, 'dry-run', false ) ) {
-			$this->print_findings( WPMVC_Preflight::file_findings( $data ) );
+			$this->print_findings( WPMVC_Preflight::file_findings( $data, $keep_admins ) );
 			return;
 		}
 
@@ -134,10 +146,12 @@ class WPMVC_CLI {
 			$data,
 			$types,
 			array(
-				'identity' => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'identity', false ),
-				'general'  => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'general', false ),
-				'menus'    => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'menus', false ),
-				'widgets'  => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'widgets', false ),
+				'identity'    => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'identity', false ),
+				'general'     => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'general', false ),
+				'menus'       => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'menus', false ),
+				'widgets'     => (bool) \WP_CLI\Utils\get_flag_value( $assoc, 'widgets', false ),
+				'authors'     => $authors,
+				'keep_admins' => $keep_admins,
 			)
 		);
 		if ( empty( $result['ok'] ) ) {

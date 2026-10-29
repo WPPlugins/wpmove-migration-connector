@@ -94,7 +94,8 @@
 		ajax( 'wpmvc_export', {
 			'post_types[]':     checkedValues( '.wpmvc-exp-ptype:checked' ),
 			post_status:        $( '#wpmvc_exp_status' ).val(),
-			include_taxonomies: $( '#wpmvc_exp_taxonomies' ).is( ':checked' ) ? 1 : 0
+			include_taxonomies: $( '#wpmvc_exp_taxonomies' ).is( ':checked' ) ? 1 : 0,
+			include_authors:    $( '#wpmvc_exp_authors' ).is( ':checked' ) ? 1 : 0
 		}, function ( resp ) {
 			$btn.prop( 'disabled', false ).text( i18n.export );
 			if ( ! resp.success ) {
@@ -140,6 +141,15 @@
 	/* ── Pre-migration report: what a file / a migration will do, in plain lines ── */
 	function renderFindings( $box, findings ) {
 		$box.empty().removeClass( 'wpmvc-hidden' );
+		// Auteurs (lot A2) : « Garder le rôle administrateur » n'apparaît que quand le
+		// rapport NOMME des administrateurs à créer — sinon cachée ET décochée.
+		var admins = ( findings || [] ).some( function ( f ) {
+			return 'authors_admins' === f.action;
+		} );
+		$( '#wpmvc-imp-keep-admins-row' ).toggleClass( 'wpmvc-hidden', ! admins );
+		if ( ! admins ) {
+			$( '#wpmvc_imp_keep_admins' ).prop( 'checked', false );
+		}
 		( findings || [] ).forEach( function ( f ) {
 			$box.append( $( '<div class="wpmvc-finding"></div>' ).addClass( 'wpmvc-finding--' + f.level ).text( f.text ) );
 		} );
@@ -201,6 +211,13 @@
 		}
 		if ( $( '#wpmvc_imp_site_widgets' ).is( ':checked' ) ) {
 			fd.append( 'site_widgets', '1' );
+		}
+		if ( $( '#wpmvc_imp_authors' ).is( ':checked' ) ) {
+			fd.append( 'import_authors', '1' );
+			// Seulement si le rapport l'a montrée : une case cachée ne compte pas.
+			if ( ! $( '#wpmvc-imp-keep-admins-row' ).hasClass( 'wpmvc-hidden' ) && $( '#wpmvc_imp_keep_admins' ).is( ':checked' ) ) {
+				fd.append( 'authors_keep_admins', '1' );
+			}
 		}
 
 		$.ajax( {

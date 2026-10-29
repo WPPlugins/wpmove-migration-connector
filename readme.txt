@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.26
+Stable tag: 2.1.27
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.27 =
+* New: the export can carry the authors of the exported items ("Include the authors", `wp wpmove export --authors`) — name, email, role and bio, so it is off by default.
+* New: "Keep the authors" on import gives each item its author: found on this site by email and reused as is, or created with the same role and no email sent. Administrators of the source are created as editors unless "Keep the administrator role" is ticked — the pre-import report names them first. Also `wp wpmove import --authors [--authors-keep-admins]`.
 
 = 2.1.26 =
 * New: widgets travel in export files too (file format 7). The export always carries the active widget areas and their widgets; at import, tick "Widgets" (or `wp wpmove import --widgets`) to apply them. Same rules as the direct modes: only into widget areas that exist and are still empty here — importing the same file twice duplicates nothing — with their menu, images and links pointed at what this site has. A file carries no files: images are linked when this site's media library already holds them (same path under uploads/). Plugin widgets closed to the REST API are written by this site's receiver. The pre-import report lists what will be copied and what cannot be.

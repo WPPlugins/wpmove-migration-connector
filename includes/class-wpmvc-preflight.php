@@ -483,10 +483,11 @@ class WPMVC_Preflight {
 	 * Rapport pré-import d'un fichier d'export : ce qu'il contient et ce que
 	 * l'import ferait ICI. Partagé par l'écran (AJAX) et `wp wpmove import --dry-run`.
 	 *
-	 * @param array<string,mixed> $data Fichier décodé.
+	 * @param array<string,mixed> $data        Fichier décodé.
+	 * @param bool                $keep_admins Case « Garder le rôle administrateur » (auteurs).
 	 * @return array<int,array{level:string,text:string}>
 	 */
-	public static function file_findings( array $data ): array {
+	public static function file_findings( array $data, bool $keep_admins = false ): array {
 		$findings = self::export_findings( self::analyze_export( $data ) );
 		if ( ! empty( $data['settings']['values'] ) ) {
 			$title      = (string) ( $data['settings']['values']['title'] ?? '' );
@@ -552,6 +553,81 @@ class WPMVC_Preflight {
 				'text'  => WPMVC_Meta::WOO_NOTICE,
 			);
 		}
+
+		// Auteurs (lot A2) : le fichier porte leurs comptes s'il a été exporté avec
+		// l'option ; même lecture que pull et push, les comptes cherchés sur CE site.
+		$authors = isset( $data['authors'] ) && is_array( $data['authors'] ) ? $data['authors'] : array();
+		if ( $authors && class_exists( 'WPMVC_Authors' ) ) {
+			$findings[] = array(
+				'level' => 'info',
+				/* translators: %d: number of authors in the file. */
+				'text'  => sprintf( __( 'The file also carries %d author(s) of its contents. Tick “Keep the authors” below to give each imported item its author — off by default.', 'wpmove-migration-connector' ), count( $authors ) ),
+			);
+			$findings   = array_merge( $findings, self::authors_findings( array_values( $authors ), new WPMVC_Authors( WPMVC_Authors::local_rest(), $keep_admins ), $keep_admins, false ) );
+		}
 		return $findings;
+	}
+
+	/**
+	 * Auteurs dans l'analyse (lots A1 et A2) : retrouvés sur la cible, à créer, et
+	 * les administrateurs à créer NOMMÉS — la ligne `authors_admins` fait apparaître
+	 * la case « Garder le rôle administrateur ». Même lecture en push, en pull et à
+	 * l'import d'un fichier ; rien n'est créé (WPMVC_Authors::preview()).
+	 *
+	 * @param array[]       $refs           Comptes de la source, forme portable de WPMVC_Authors.
+	 * @param WPMVC_Authors $authors        Résolveur branché sur les comptes de la cible.
+	 * @param bool          $keep_admins    Case « Garder le rôle administrateur ».
+	 * @param bool          $published_only Les comptes viennent de `has_published_posts` (un
+	 *                                      auteur de brouillons seulement n'y est pas).
+	 * @return array<int,array{level:string,text:string,action?:string}>
+	 */
+	public static function authors_findings( array $refs, WPMVC_Authors $authors, bool $keep_admins, bool $published_only ): array {
+		$found  = 0;
+		$create = 0;
+		$admins = array();
+		foreach ( $refs as $ref ) {
+			$ref = (array) $ref;
+			$p   = $authors->preview( $ref );
+			if ( 'lookup_failed' === $p['status'] ) {
+				return array(
+					array(
+						'level' => 'warn',
+						'text'  => __( 'Authors: the accounts of the target cannot be searched (an administrator account is required there) — contents will stay under the migrating account.', 'wpmove-migration-connector' ),
+					),
+				);
+			}
+			if ( 'found' === $p['status'] ) {
+				++$found;
+			} elseif ( 'create' === $p['status'] ) {
+				++$create;
+				if ( '' !== $p['note'] ) {
+					// « Nom (adresse) » : des chevrons seraient pris pour une balise et retirés.
+					$admins[] = (string) ( $ref['name'] ?? '' ) . ' (' . (string) ( $ref['email'] ?? '' ) . ')';
+				}
+			}
+		}
+		/* translators: 1: authors found on the target, 2: authors to create. */
+		$text = sprintf( __( 'Authors of the migrated content: %1$d already on the target (matched by email), %2$d to create there — no email is sent to them.', 'wpmove-migration-connector' ), $found, $create );
+		if ( $published_only ) {
+			$text .= ' ' . __( 'Authors of drafts only are matched during the migration.', 'wpmove-migration-connector' );
+		}
+		$rows = array(
+			array(
+				'level' => 'info',
+				'text'  => $text,
+			),
+		);
+		if ( $admins ) {
+			$rows[] = array(
+				'level'  => 'warn',
+				'text'   => $keep_admins
+					/* translators: %s: names and emails. */
+					? sprintf( __( 'Administrators of the source who will be created as ADMINISTRATORS of the target: %s.', 'wpmove-migration-connector' ), implode( ', ', $admins ) )
+					/* translators: %s: names and emails. */
+					: sprintf( __( 'Administrators of the source who will be created as editors (tick "Keep the administrator role" to make them administrators): %s.', 'wpmove-migration-connector' ), implode( ', ', $admins ) ),
+				'action' => 'authors_admins',
+			);
+		}
+		return $rows;
 	}
 }

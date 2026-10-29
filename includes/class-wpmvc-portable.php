@@ -32,9 +32,11 @@ class WPMVC_Portable {
 	 * 'menus' (navigation and classic menus, lot B); 6 adds 'woo' (WooCommerce
 	 * snapshot of the exported products, lot W3 — see WPMVC_Woo_File_Client); 7
 	 * adds 'widgets' (active widget areas and their widgets, lot D4 — see
-	 * WPMVC_Widgets::export_block()).
+	 * WPMVC_Widgets::export_block()); 8 adds 'authors' (accounts of the exported
+	 * items' authors, keyed by source user ID) and each item's `author` — only
+	 * when the export asks for them (lot A2, personal data).
 	 */
-	const FORMAT_VERSION = 7;
+	const FORMAT_VERSION = 8;
 
 	/**
 	 * Other sites of the source's multisite network living under its address
@@ -56,9 +58,11 @@ class WPMVC_Portable {
 	 * @param string[] $types              Post types to export (falls back to 'post').
 	 * @param string   $status             Post status, or 'any'.
 	 * @param bool     $include_taxonomies Whether to include the full taxonomy structure.
+	 * @param bool     $include_authors    Whether to carry the authors' accounts (name,
+	 *                                     email, role…): opt-in, they are personal data.
 	 * @return array<string,mixed> Serialisable payload.
 	 */
-	public static function export( array $types, string $status, bool $include_taxonomies = false ): array {
+	public static function export( array $types, string $status, bool $include_taxonomies = false, bool $include_authors = false ): array {
 		$types = self::sanitize_types( $types );
 
 		$query = new WP_Query(
@@ -75,9 +79,18 @@ class WPMVC_Portable {
 			)
 		);
 
-		$items = array();
+		$items   = array();
+		$authors = array();
 		foreach ( $query->posts as $post ) {
-			$items[] = self::export_post( $post );
+			$item = self::export_post( $post );
+			// Auteurs (lot A2) : l'ID source sur le contenu, le compte une fois dans `authors`.
+			if ( $include_authors && class_exists( 'WPMVC_Authors' ) && $post->post_author ) {
+				$item['author'] = (int) $post->post_author;
+				if ( ! isset( $authors[ $item['author'] ] ) ) {
+					$authors[ $item['author'] ] = WPMVC_Authors::local_ref( $item['author'] );
+				}
+			}
+			$items[] = $item;
 		}
 
 		$payload = array(
@@ -96,6 +109,11 @@ class WPMVC_Portable {
 
 		if ( $include_taxonomies ) {
 			$payload['taxonomies'] = self::export_taxonomies( $types );
+		}
+		$authors = array_filter( $authors );
+		if ( $authors ) {
+			// Indexé par ID source (jamais 0, donc toujours un objet JSON, jamais une liste).
+			$payload['authors'] = $authors;
 		}
 
 		// Blocs réutilisables référencés par le contenu exporté : `wp_block`
@@ -655,6 +673,11 @@ class WPMVC_Portable {
 		$woo_noted           = false;
 		$woo                 = self::woo_engine( $data, $source_url, $target_url );
 		$woo_links           = array(); // ID source → [ID créé ici, titre] : produits liés, traduits en fin d'import.
+		// Auteurs (lot A2) : comptes du fichier retrouvés ou créés ICI, par la route REST
+		// de ce site (WPMVC_Authors::local_rest()) — une fois par auteur et par import.
+		$file_authors = ! empty( $want_settings['authors'] ) && class_exists( 'WPMVC_Authors' ) && ! empty( $data['authors'] ) && is_array( $data['authors'] ) ? $data['authors'] : array();
+		$resolver     = $file_authors ? new WPMVC_Authors( WPMVC_Authors::local_rest(), ! empty( $want_settings['keep_admins'] ) ) : null;
+		$author_ids   = array(); // ID source → compte d'ici (0 = compte qui importe).
 
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
@@ -690,7 +713,18 @@ class WPMVC_Portable {
 			// Produit WooCommerce et moteur disponible : ses meta « métier » sont
 			// écrites par l'API de WooCommerce juste après (WPMVC_Woo::MANAGED_META).
 			$skip_meta = ( $woo && 'product' === $type ) ? WPMVC_Woo::MANAGED_META : array();
-			$result    = self::import_post( $item, $type, $source_url, $target_url, $skip_meta );
+			$sid       = (int) ( $item['author'] ?? 0 );
+			if ( $resolver && $sid && ! isset( $author_ids[ $sid ] ) ) {
+				$ref                = (array) ( $file_authors[ $sid ] ?? array() );
+				$res                = $resolver->resolve( $ref );
+				$author_ids[ $sid ] = (int) $res['id'];
+				$log[]              = array(
+					'status' => 'info',
+					'title'  => WPMVC_Authors::describe( (string) ( $ref['name'] ?? '' ), $res ),
+				);
+			}
+			$item['author_id'] = $resolver && $sid ? (int) $author_ids[ $sid ] : 0;
+			$result            = self::import_post( $item, $type, $source_url, $target_url, $skip_meta );
 			if ( $result['ok'] ) {
 				++$created;
 				if ( ! empty( $item['source_id'] ) && ! empty( $result['id'] ) ) {
@@ -995,6 +1029,10 @@ class WPMVC_Portable {
 			'post_status'  => in_array( sanitize_key( $item['status'] ?? '' ), get_post_stati(), true ) ? sanitize_key( $item['status'] ) : 'draft',
 			'post_name'    => isset( $item['slug'] ) ? sanitize_title( (string) $item['slug'] ) : '',
 		);
+		// Auteur résolu ici (lot A2) ; sans lui, le compte qui importe — comme avant.
+		if ( ! empty( $item['author_id'] ) ) {
+			$postarr['post_author'] = (int) $item['author_id'];
+		}
 		// 🔴 GMT first: a local date is re-read in the TARGET's timezone. Between
 		// two sites in different zones a post published minutes ago lands in the
 		// future and turns `publish` into `future` (piège n°2). Files written by
