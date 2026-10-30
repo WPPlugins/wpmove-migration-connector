@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.27
+Stable tag: 2.1.28
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,13 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.28 =
+* Change: the screen now shows one step at a time — choose what to do, then the export or import options — with Back / Next buttons and a step list on the left, like the Premium.
+* Change: loading states — the clicked button spins at once, a thin activity bar runs at the top while a request is in progress, and the pre-import report shows a placeholder while the file is read.
+* New: the installed version, and the update published on wordpress.org when there is one, are shown in the sidebar.
+* Change: the summary lists the authors and site settings chosen for an import, and the authors of an export.
+* Fix: the pre-import report listed "0, 1, 2…" as taxonomies missing on this site for any file exported with its full taxonomy structure. It now names the real taxonomies, and only those this site lacks.
 
 = 2.1.27 =
 * New: the export can carry the authors of the exported items ("Include the authors", `wp wpmove export --authors`) — name, email, role and bio, so it is off by default.

@@ -976,12 +976,12 @@
 	}
 }
 
-.wpmvc-wrap .wpmvc-card:not(.wpmvc-hidden) {
+.wpmvc-wrap .wpmvc-card:not(.wpmvc-hidden):not(.wpmvc-step-off) {
 	animation: wpmvc-enter .35s ease both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.wpmvc-wrap .wpmvc-card:not(.wpmvc-hidden) {
+	.wpmvc-wrap .wpmvc-card:not(.wpmvc-hidden):not(.wpmvc-step-off) {
 		animation: none;
 	}
 
@@ -1667,3 +1667,205 @@
 	background: #fef3c7;
 	color: #92400e;
 }
+
+/* ── Synchronisé depuis le Premium (lite-shell-sync.py) ── */
+@keyframes wpmvc-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Parcours par étapes (wpmvc-shell.js) : une carte à la fois. Distinct de
+   wpmvc-hidden, qui veut dire « hors de ce mode ». */
+.wpmvc-step-off {
+	display: none !important;
+}
+
+.wpmvc-stepfoot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 4px 0 24px;
+}
+
+.wpmvc-stepfoot__next {
+	margin-left: auto;
+}
+
+/* Version installée + mise à jour disponible (Premium 2.6.49). */
+.wpmvc-ver {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	margin-top: 10px;
+	padding: 0 4px;
+	font-size: 12px;
+	color: #94a3b8;
+}
+
+.wpmvc-ver__ok::before {
+	content: "·";
+	margin-right: 8px;
+}
+
+.wpmvc-ver--update {
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: rgba(79, 70, 229, .18);
+	color: #c7d2fe;
+}
+
+.wpmvc-ver__new {
+	flex-basis: 100%;
+	font-weight: 600;
+	color: #fff;
+}
+
+.wpmvc-ver__link {
+	color: #a5b4fc;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.wpmvc-ver__link:hover,
+.wpmvc-ver__link:focus {
+	color: #fff;
+	text-decoration: underline;
+}
+
+/* ── États de chargement (wpmvc-motion.js), comme l'application wpmove.app ── */
+/* Cadre en attente : contenu estompé, roue au centre, clics suspendus. */
+.wpmvc-wrap .wpmvc-loading {
+	position: relative;
+}
+
+.wpmvc-wrap .wpmvc-loading > * {
+	opacity: .4;
+	filter: saturate(.6);
+	pointer-events: none;
+	transition: opacity .2s ease, filter .2s ease;
+}
+
+.wpmvc-wrap .wpmvc-loading::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 2;
+	width: 28px;
+	height: 28px;
+	margin: -14px 0 0 -14px;
+	border-radius: 50%;
+	border: 3px solid var(--wpmvc-indigo-soft);
+	border-top-color: var(--wpmvc-indigo);
+	animation: wpmvc-spin .7s linear infinite;
+}
+
+/* Contenu arrivé : apparition en fondu, de bas en haut. */
+@keyframes wpmvc-fade-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.wpmvc-wrap .wpmvc-loaded > * {
+	animation: wpmvc-fade-in .32s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.wpmvc-wrap .wpmvc-loaded > *:nth-child(2) { animation-delay: .04s; }
+.wpmvc-wrap .wpmvc-loaded > *:nth-child(3) { animation-delay: .08s; }
+.wpmvc-wrap .wpmvc-loaded > *:nth-child(n+4) { animation-delay: .12s; }
+
+/* Squelette des rapports (analyse, pré-import) : lignes qui scintillent. */
+@keyframes wpmvc-shimmer {
+	from { background-position: 200% 0; }
+	to { background-position: -200% 0; }
+}
+
+.wpmvc-wrap .wpmvc-skel {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.wpmvc-wrap .wpmvc-skel span {
+	display: block;
+	height: 40px;
+	border-radius: 10px;
+	background: linear-gradient(90deg, var(--wpmvc-bg-subtle) 25%, var(--wpmvc-border) 50%, var(--wpmvc-bg-subtle) 75%);
+	background-size: 200% 100%;
+	animation: wpmvc-shimmer 1.4s linear infinite;
+}
+
+.wpmvc-wrap .wpmvc-skel span:nth-child(2) { width: 86%; }
+.wpmvc-wrap .wpmvc-skel span:nth-child(3) { width: 92%; }
+.wpmvc-wrap .wpmvc-skel span:nth-child(4) { width: 64%; }
+
+/* Bouton cliqué : une roue tout de suite, quelle que soit la durée de la requête (2.6.49). */
+.wpmvc-wrap .wpmvc-btn.wpmvc-btn--busy {
+	position: relative;
+	padding-left: 34px;
+}
+
+.wpmvc-wrap .wpmvc-btn.wpmvc-btn--busy::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 12px;
+	width: 14px;
+	height: 14px;
+	margin-top: -7px;
+	border-radius: 50%;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	opacity: .8;
+	animation: wpmvc-spin .7s linear infinite;
+}
+
+/* Activité en cours : fine barre sous la barre d'administration, comme une page qui charge. */
+@keyframes wpmvc-activity {
+	from { transform: translateX(-100%); }
+	to { transform: translateX(250%); }
+}
+
+.wpmvc-wrap.wpmvc-busy::after {
+	content: "";
+	position: fixed;
+	top: 32px;
+	left: 0;
+	z-index: 99999;
+	width: 40%;
+	height: 3px;
+	border-radius: 0 3px 3px 0;
+	background: linear-gradient(90deg, transparent, var(--wpmvc-indigo) 40%, #818cf8);
+	animation: wpmvc-activity 1.1s ease-in-out infinite;
+	pointer-events: none;
+}
+
+@media screen and (max-width: 782px) {
+	.wpmvc-wrap.wpmvc-busy::after {
+		top: 46px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wpmvc-wrap.wpmvc-busy::after {
+		width: 100%;
+		animation: none !important;
+	}
+
+	.wpmvc-wrap .wpmvc-btn.wpmvc-btn--busy::before,
+	.wpmvc-wrap .wpmvc-loading::after,
+	.wpmvc-wrap .wpmvc-skel span,
+	.wpmvc-wrap .wpmvc-loaded > * {
+		animation: none !important;
+	}
+}
+/* ── Fin de la synchronisation ── */

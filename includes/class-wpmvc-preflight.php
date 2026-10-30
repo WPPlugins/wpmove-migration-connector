@@ -172,8 +172,13 @@ class WPMVC_Preflight {
 				$taxes[ sanitize_key( (string) $tax ) ] = true;
 			}
 		}
-		foreach ( array_keys( (array) ( $data['taxonomies'] ?? array() ) ) as $tax ) {
-			$taxes[ sanitize_key( (string) $tax ) ] = true;
+		// Structure des taxonomies : une LISTE de termes `{taxonomy, slug, name…}`
+		// (WPMVC_Portable::export_taxonomies()), jamais un tableau indexé par
+		// taxonomie — en lire les clés signalait « 0, 1, 2… » comme absentes.
+		foreach ( (array) ( $data['taxonomies'] ?? array() ) as $entry ) {
+			if ( is_array( $entry ) && ! empty( $entry['taxonomy'] ) ) {
+				$taxes[ sanitize_key( (string) $entry['taxonomy'] ) ] = true;
+			}
 		}
 
 		$missing_types = array();

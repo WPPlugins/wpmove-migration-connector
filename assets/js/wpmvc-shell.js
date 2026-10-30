@@ -76,6 +76,23 @@
 
 	$wrap.addClass( 'wpmvc-app' ).append( $side, $main, $rail );
 
+	/* Version installée, et la mise à jour annoncée s'il y en a une (wpmove.app pour le
+	 * Premium, wordpress.org pour la Lite — même transient de WordPress). */
+	if ( cfg.version ) {
+		var up   = cfg.update || null;
+		var $ver = $( '<div class="wpmvc-ver"></div>' ).toggleClass( 'wpmvc-ver--update', !! up );
+		$ver.append( $( '<span class="wpmvc-ver__num"></span>' ).text( String( t.version || '%s' ).replace( '%s', cfg.version ) ) );
+		if ( up ) {
+			$ver.append(
+				$( '<span class="wpmvc-ver__new"></span>' ).text( String( t.update_avail || '%s' ).replace( '%s', up.version ) ),
+				$( '<a class="wpmvc-ver__link"></a>' ).attr( 'href', up.url ).text( up.direct ? t.update_now : t.update_page )
+			);
+		} else {
+			$ver.append( $( '<span class="wpmvc-ver__ok"></span>' ).text( t.up_to_date || '' ) );
+		}
+		$side.find( '.wpmvc-side__foot' ).before( $ver );
+	}
+
 	/* ── Sidebar: one step per visible card ──────────────────────────── */
 
 	function cardTitle( $card ) {
@@ -86,7 +103,92 @@
 
 	function steps() {
 		return $main.find( '.wpmvc-card' ).filter( function () {
-			return visible( $( this ) ) && $( this ).children( 'h2' ).length;
+			// En étapes, les profils accompagnent la première étape au lieu d'en être une.
+			return visible( $( this ) ) && $( this ).children( 'h2' ).length && ! ( stepMode && 'wpmvc-profiles-card' === this.id );
+		} );
+	}
+
+	/* ── Étapes : une carte à la fois, Précédent / Suivant ───────────────────
+	 * Comme l'application wpmove.app : la page entière se lisait mal une fois toutes
+	 * les options dépliées. Seules les cartes du formulaire (#wpmvc-config) sont
+	 * paginées ; la carte Progression s'affiche seule pendant un run. Le masquage
+	 * passe par `wpmvc-step-off`, jamais par `wpmvc-hidden` (qui dit « hors de ce
+	 * mode » et que tout le reste du code lit). Premium, et Lite depuis la 2.1.28
+	 * (`steps`). */
+	var stepMode = !! ( cfg.premium || cfg.steps );
+	var curStep  = 0;
+	var $foot    = $(
+		'<div class="wpmvc-stepfoot wpmvc-hidden">' +
+			'<button type="button" class="wpmvc-btn wpmvc-btn--ghost wpmvc-stepfoot__prev"></button>' +
+			'<button type="button" class="wpmvc-btn wpmvc-btn--primary wpmvc-stepfoot__next"></button>' +
+		'</div>'
+	);
+
+	function formSteps() {
+		return steps().filter( function () {
+			return $( this ).closest( '#wpmvc-config' ).length > 0;
+		} );
+	}
+
+	/* Écrit seulement ce qui change : chaque écriture relance l'observateur. */
+	function setText( $el, text ) {
+		if ( $el.text() !== text ) {
+			$el.text( text );
+		}
+	}
+
+	function applySteps() {
+		if ( ! stepMode || ! visible( $( '#wpmvc-config' ) ) ) {
+			$foot.toggleClass( 'wpmvc-hidden', true );
+			return;
+		}
+		var $cards = formSteps();
+		curStep    = Math.max( 0, Math.min( curStep, $cards.length - 1 ) );
+		$cards.each( function ( i ) {
+			$( this ).toggleClass( 'wpmvc-step-off', i !== curStep );
+		} );
+		$( '#wpmvc-profiles-card' ).toggleClass( 'wpmvc-step-off', 0 !== curStep );
+		$foot.toggleClass( 'wpmvc-hidden', $cards.length < 2 );
+		// Pas de prop( 'disabled' ) ici : réécrite à l'identique, elle produit quand même
+		// une mutation, et l'observateur relançait ce rendu sans fin (mesuré).
+		$foot.find( '.wpmvc-stepfoot__prev' ).toggleClass( 'wpmvc-hidden', 0 === curStep );
+		var $next = $foot.find( '.wpmvc-stepfoot__next' ).toggleClass( 'wpmvc-hidden', curStep >= $cards.length - 1 );
+		setText( $foot.find( '.wpmvc-stepfoot__prev' ), '← ' + ( t.prev || 'Back' ) );
+		if ( curStep < $cards.length - 1 ) {
+			setText( $next, String( t.next || '%s' ).replace( '%s', cardTitle( $cards.eq( curStep + 1 ) ) ) + ' →' );
+		}
+	}
+
+	function goStep( i ) {
+		var $cards = formSteps();
+		curStep    = Math.max( 0, Math.min( i, $cards.length - 1 ) );
+		applySteps();
+		renderNav();
+		var top = $main[ 0 ].getBoundingClientRect().top + window.pageYOffset - 48;
+		if ( window.pageYOffset > top ) {
+			window.scrollTo( { top: top, behavior: 'smooth' } );
+		}
+		// Arrivée sur l'analyse : elle se lance d'elle-même (comme l'étape Analyse du
+		// SaaS), sauf si un rapport est déjà affiché ou si le site distant manque.
+		var $card = $cards.eq( curStep );
+		if ( $card.is( '#wpmvc-card-analyze' ) && ! visible( $( '#wpmvc-preflight-report' ) ) &&
+			'' !== $.trim( $( '#wpmvc_remote_url' ).val() ) && ! $( '#wpmvc-preflight' ).prop( 'disabled' ) ) {
+			$( '#wpmvc-preflight' ).trigger( 'click' );
+		}
+	}
+
+	if ( stepMode ) {
+		$wrap.addClass( 'wpmvc-stepped' );
+		$foot.insertAfter( $main.find( '#wpmvc-config' ) );
+		$foot.on( 'click', '.wpmvc-stepfoot__prev', function () {
+			goStep( curStep - 1 );
+		} );
+		$foot.on( 'click', '.wpmvc-stepfoot__next', function () {
+			goStep( curStep + 1 );
+		} );
+		// Changer de sens remet au début : la liste des étapes n'est plus la même.
+		$main.on( 'change', 'input[name="wpmvc_mode"]', function () {
+			curStep = 0;
 		} );
 	}
 
@@ -99,14 +201,27 @@
 			return $( '#wpmvc-premium-modes' ).hasClass( 'wpmvc-unlocked' );
 		}
 		if ( $card.find( '#wpmvc_remote_url' ).length ) {
-			return '' !== $.trim( $( '#wpmvc_remote_url' ).val() ) && '' !== $.trim( $( '#wpmvc_remote_user' ).val() ) &&
-				'' !== $.trim( $( '#wpmvc-remote-info' ).text() ) && ! $( '#wpmvc-remote-info' ).hasClass( 'wpmvc-key-info--error' );
+			return remoteOk();
 		}
 		if ( $card.is( '#wpmvc-card-import' ) ) {
 			var f = $( '#wpmvc_import_file' )[ 0 ];
 			return !! ( f && f.files && f.files.length );
 		}
-		return 'pull' === m || 'push' === m ? $card.find( '.wpmvc-ptype:checked' ).length > 0 && $card.find( '.wpmvc-ptype' ).length > 0 : false;
+		// Options : validées seulement une fois le site distant joint — avant, les
+		// types listés ne sont pas forcément ceux de la source (pull).
+		if ( 'pull' !== m && 'push' !== m ) {
+			return false;
+		}
+		if ( $card.is( '#wpmvc-card-analyze' ) ) {
+			return visible( $( '#wpmvc-preflight-report' ) );
+		}
+		// Contenu : au moins un type ; Options : rien d'obligatoire, une fois le site joint.
+		return $card.find( '.wpmvc-ptype' ).length ? remoteOk() && $card.find( '.wpmvc-ptype:checked' ).length > 0 : remoteOk();
+	}
+
+	function remoteOk() {
+		return '' !== $.trim( $( '#wpmvc_remote_url' ).val() ) && '' !== $.trim( $( '#wpmvc_remote_user' ).val() ) &&
+			'' !== $.trim( $( '#wpmvc-remote-info' ).text() ) && ! $( '#wpmvc-remote-info' ).hasClass( 'wpmvc-key-info--error' );
 	}
 
 	var current = null;
@@ -134,6 +249,11 @@
 		if ( ! el ) {
 			return;
 		}
+		var at = stepMode ? formSteps().index( el ) : -1;
+		if ( -1 !== at ) {
+			goStep( at );
+			return;
+		}
 		var top = el.getBoundingClientRect().top + window.pageYOffset - 48;
 		window.scrollTo( { top: top, behavior: 'smooth' } );
 		$( el ).removeClass( 'wpmvc-flash' );
@@ -145,6 +265,17 @@
 	function spy() {
 		var line = window.innerHeight / 3;
 		var id   = null;
+		if ( stepMode && visible( $( '#wpmvc-config' ) ) ) {
+			var $on = formSteps().eq( curStep );
+			id      = $on.length ? $on[ 0 ].id : null;
+			if ( id !== current ) {
+				current = id;
+				$side.find( '.wpmvc-side__link' ).each( function () {
+					$( this ).toggleClass( 'is-on', $( this ).attr( 'data-target' ) === current );
+				} );
+			}
+			return;
+		}
 		steps().each( function () {
 			if ( this.getBoundingClientRect().top <= line ) {
 				id = this.id;
@@ -196,7 +327,8 @@
 
 	function labelsOf( selector ) {
 		return $( selector ).filter( ':checked' ).map( function () {
-			return $.trim( $( this ).closest( 'label' ).text() );
+			// Sans le badge de compteur (wpmvc-admin.js), sinon « Articles2 ».
+			return $.trim( $( this ).closest( 'label' ).clone().find( '.wpmvc-ptype-count' ).remove().end().text() );
 		} ).get();
 	}
 
@@ -237,12 +369,18 @@
 			if ( $( '#wpmvc_exp_taxonomies' ).is( ':checked' ) ) {
 				opts.push( t.taxonomies );
 			}
+			if ( $( '#wpmvc_exp_authors' ).is( ':checked' ) ) {
+				opts.push( t.authors );
+			}
 			opts.push( t.status + ': ' +$.trim( $( '#wpmvc_exp_status option:selected' ).text() ) );
 		} else if ( 'import' === m ) {
 			var f = $( '#wpmvc_import_file' )[ 0 ];
 			from  = f && f.files && f.files.length ? esc( f.files[ 0 ].name ) : esc( t.file );
 			to    = esc( self );
 			types = labelsOf( '.wpmvc-imp-ptype' );
+			if ( $( '#wpmvc_imp_authors' ).is( ':checked' ) ) {
+				opts.push( t.authors );
+			}
 		} else {
 			from = 'pull' === m ? remoteV : esc( self );
 			to   = 'pull' === m ? esc( self ) : remoteV;
@@ -261,6 +399,12 @@
 			if ( $( '#wpmvc_import_comments' ).is( ':checked' ) ) {
 				opts.push( t.comments );
 			}
+			if ( $( '#wpmvc_import_authors' ).is( ':checked' ) ) {
+				opts.push( t.authors );
+			}
+			if ( $( '#wpmvc_import_customers' ).is( ':checked' ) ) {
+				opts.push( t.customers );
+			}
 			if ( $( '#wpmvc_delta_mode' ).is( ':checked' ) ) {
 				opts.push( t.sync );
 			}
@@ -275,18 +419,23 @@
 		if ( opts.length ) {
 			html += row( t.options, chips( opts ) );
 		}
-		// Réglages du site (lot A, Premium) : ils modifient la cible elle-même —
-		// ligne à part, en ambre, comme dans l'app wpmove.app.
-		if ( premium ) {
+		// Réglages du site : ils modifient la cible elle-même — ligne à part, en
+		// ambre, comme dans l'app wpmove.app. Cases `wpmvc_site_*` en pull/push,
+		// `wpmvc_imp_site_*` à l'import d'un fichier (où la cible est ce site).
+		if ( premium || 'import' === m ) {
+			var pre  = premium ? '#wpmvc_site_' : '#wpmvc_imp_site_';
 			var site = [];
-			if ( $( '#wpmvc_site_identity' ).is( ':checked' ) ) {
+			if ( $( pre + 'identity' ).is( ':checked' ) ) {
 				site.push( t.site_identity );
 			}
-			if ( $( '#wpmvc_site_general' ).is( ':checked' ) ) {
+			if ( $( pre + 'general' ).is( ':checked' ) ) {
 				site.push( t.site_general );
 			}
-			if ( $( '#wpmvc_site_menus' ).is( ':checked' ) ) {
+			if ( $( pre + 'menus' ).is( ':checked' ) ) {
 				site.push( t.site_menus );
+			}
+			if ( $( pre + 'widgets' ).is( ':checked' ) ) {
+				site.push( t.site_widgets );
 			}
 			if ( site.length ) {
 				html += row( t.site, chips( site ).replace( /wpmvc-chip"/g, 'wpmvc-chip wpmvc-chip--warn"' ) );
@@ -324,6 +473,7 @@
 		queued = true;
 		window.requestAnimationFrame( function () {
 			queued = false;
+			applySteps();
 			renderNav();
 			renderPlan();
 			renderRail();

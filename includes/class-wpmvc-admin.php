@@ -51,7 +51,10 @@ class WPMVC_Admin {
 			return;
 		}
 		wp_enqueue_style( 'wpmvc-admin', WPMVC_URL . 'assets/css/wpmvc-admin.css', array(), WPMVC_VERSION );
-		wp_enqueue_script( 'wpmvc-admin', WPMVC_URL . 'assets/js/wpmvc-admin.js', array( 'jquery' ), WPMVC_VERSION, true );
+		// États de chargement (cadres grisés, squelette du pré-import), même fichier que le
+		// Premium : chargé AVANT wpmvc-admin.js, qui écoute les mêmes requêtes.
+		wp_enqueue_script( 'wpmvc-motion', WPMVC_URL . 'assets/js/wpmvc-motion.js', array( 'jquery' ), WPMVC_VERSION, true );
+		wp_enqueue_script( 'wpmvc-admin', WPMVC_URL . 'assets/js/wpmvc-admin.js', array( 'jquery', 'wpmvc-motion' ), WPMVC_VERSION, true );
 		wp_localize_script(
 			'wpmvc-admin',
 			'WPMVCAdmin',
@@ -81,7 +84,8 @@ class WPMVC_Admin {
 	/**
 	 * App frame (assets/js/wpmvc-shell.js): step sidebar + summary rail, as on
 	 * wpmove.app. Purely presentational — it reads the form and proxies clicks
-	 * to the real buttons; the page keeps working without it.
+	 * to the real buttons; the page keeps working without it. Same file as the
+	 * Premium: one card at a time (`steps`), version box in the sidebar.
 	 */
 	private function enqueue_shell(): void {
 		$fr   = 0 === strpos( get_user_locale(), 'fr' );
@@ -92,6 +96,11 @@ class WPMVC_Admin {
 			'WPMVCShell',
 			array(
 				'premium'     => false,
+				'steps'       => true,
+				// Version installée et mise à jour publiée sur wordpress.org, lue dans le
+				// transient de WordPress : aucun appel ici.
+				'version'     => WPMVC_VERSION,
+				'update'      => $this->update_offer(),
 				'home_url'    => home_url( '/' ),
 				'account_url' => $base . ( $fr ? 'mon-compte/' : 'my-account/' ),
 				'help_url'    => $base . ( $fr ? 'foire-aux-questions/' : 'faq/' ),
@@ -119,6 +128,9 @@ class WPMVC_Admin {
 					'site'          => __( 'Site', 'wpmove-migration-connector' ),
 					'site_identity' => __( 'Homepage and identity', 'wpmove-migration-connector' ),
 					'site_general'  => __( 'General settings', 'wpmove-migration-connector' ),
+					'site_menus'    => __( 'Menus', 'wpmove-migration-connector' ),
+					'site_widgets'  => __( 'Widgets', 'wpmove-migration-connector' ),
+					'authors'       => __( 'Authors', 'wpmove-migration-connector' ),
 					'taxonomies'    => __( 'Taxonomies', 'wpmove-migration-connector' ),
 					'skip_existing' => __( 'Skip existing', 'wpmove-migration-connector' ),
 					'comments'      => __( 'Comments', 'wpmove-migration-connector' ),
@@ -129,8 +141,45 @@ class WPMVC_Admin {
 					'note_export'   => __( 'The file is downloaded to your computer — nothing is sent to wpmove.app.', 'wpmove-migration-connector' ),
 					'note_import'   => __( 'Items are added, never overwritten.', 'wpmove-migration-connector' ),
 					'note_direct'   => __( 'Analyze first to see what will be migrated, skipped or replaced.', 'wpmove-migration-connector' ),
+					// Parcours par étapes (une carte à la fois), comme le Premium.
+					'prev'          => __( 'Back', 'wpmove-migration-connector' ),
+					/* translators: %s: title of the next step. */
+					'next'          => __( 'Next: %s', 'wpmove-migration-connector' ),
+					/* translators: %s: installed version number. */
+					'version'       => __( 'Version %s', 'wpmove-migration-connector' ),
+					/* translators: %s: version number of the available update. */
+					'update_avail'  => __( 'Version %s is available', 'wpmove-migration-connector' ),
+					'update_now'    => __( 'Update now', 'wpmove-migration-connector' ),
+					'update_page'   => __( 'Open the Plugins page', 'wpmove-migration-connector' ),
+					'up_to_date'    => __( 'Up to date', 'wpmove-migration-connector' ),
 				),
 			)
+		);
+	}
+
+	/**
+	 * A newer Lite published on wordpress.org, as WordPress left it in its update
+	 * transient: its version and where to install it (WordPress's own updater when the
+	 * user may update plugins, the Plugins page otherwise). Null when up to date.
+	 * Same routine as the Premium, whose updates come from wpmove.app instead.
+	 *
+	 * @return array{version:string, url:string, direct:bool}|null
+	 */
+	private function update_offer(): ?array {
+		$basename = plugin_basename( WPMVC_FILE );
+		$updates  = get_site_transient( 'update_plugins' );
+		$item     = is_object( $updates ) && isset( $updates->response[ $basename ] ) ? $updates->response[ $basename ] : null;
+		$version  = is_object( $item ) && isset( $item->new_version ) ? (string) $item->new_version : '';
+		if ( '' === $version || ! version_compare( $version, WPMVC_VERSION, '>' ) ) {
+			return null;
+		}
+		$direct = current_user_can( 'update_plugins' ) && wp_is_file_mod_allowed( 'plugin_update' ) && ! empty( $item->package );
+		return array(
+			'version' => $version,
+			'url'     => $direct
+				? wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&plugin=' . rawurlencode( $basename ) ), 'upgrade-plugin_' . $basename )
+				: self_admin_url( 'plugins.php' ),
+			'direct'  => $direct,
 		);
 	}
 
