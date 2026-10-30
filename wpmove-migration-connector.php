@@ -3,7 +3,7 @@
  * Plugin Name:       WPMove Migration Connector
  * Plugin URI:        https://wpmove.app/connector
  * Description:       Export and import WordPress posts, pages and custom post types as a portable file — free, offline, no account required.
- * Version:           2.1.28
+ * Version:           2.1.29
  * Author:            WPMove
  * Author URI:        https://wpmove.app
  * License:           GPLv2 or later
@@ -27,7 +27,7 @@ if ( wpmvc_lite_premium_is_active() ) {
 	return;
 }
 
-define( 'WPMVC_VERSION', '2.1.28' );
+define( 'WPMVC_VERSION', '2.1.29' );
 define( 'WPMVC_FILE', __FILE__ );
 define( 'WPMVC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPMVC_URL', plugin_dir_url( __FILE__ ) );
@@ -58,6 +58,10 @@ if ( ! class_exists( 'WPMVC_Meta' ) ) {
 }
 if ( ! class_exists( 'WPMVC_Preflight' ) ) {
 	require_once __DIR__ . '/includes/class-wpmvc-preflight.php';
+}
+// Écriture des commandes WooCommerce (lot C2), servie par le récepteur : même fichier que le Premium.
+if ( ! class_exists( 'WPMVC_Order_Writer' ) ) {
+	require_once __DIR__ . '/includes/class-wpmvc-order-writer.php';
 }
 if ( ! class_exists( 'WPMVC_Receiver' ) ) {
 	require_once __DIR__ . '/includes/class-wpmvc-receiver.php';

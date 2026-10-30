@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.28
+Stable tag: 2.1.29
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.29 =
+* New: the connector can receive WooCommerce orders migrated by WPMove (wpmove.app or the Premium connector) — written here at their original dates, with their refunds, notes and the coupons they used, without any email to your customers, without touching stock or coupon counters, and without moving any money. An order already migrated is recognised and never duplicated. Requires an administrator account that can manage WooCommerce.
 
 = 2.1.28 =
 * Change: the screen now shows one step at a time — choose what to do, then the export or import options — with Back / Next buttons and a step list on the left, like the Premium.

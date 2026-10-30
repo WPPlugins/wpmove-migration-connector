@@ -25,7 +25,7 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin', 'widgets.write' );
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin', 'widgets.write', 'orders.write' );
 
 	/**
 	 * Provenance d'un contenu migré : « identité-de-la-source#ID-source », posée sur
@@ -156,6 +156,23 @@ class WPMVC_Receiver {
 						'sanitize_callback' => 'sanitize_key',
 					),
 					'instance' => array(
+						'required' => true,
+						'type'     => 'object',
+					),
+				),
+			)
+		);
+
+		// Commandes WooCommerce (lot C2, capacité `orders.write`) : voir WPMVC_Order_Writer.
+		register_rest_route(
+			self::NAMESPACE_REST,
+			'/orders',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'handle_write_order' ),
+				'permission_callback' => array( $this, 'can_write_orders' ),
+				'args'                => array(
+					'order' => array(
 						'required' => true,
 						'type'     => 'object',
 					),
@@ -440,6 +457,41 @@ class WPMVC_Receiver {
 			return $response->as_error();
 		}
 		return new WP_REST_Response( $response->get_data(), 201 );
+	}
+
+	/**
+	 * Une commande touche aux ventes, aux clients et aux codes promo : administrateur
+	 * ET gestionnaire de la boutique.
+	 */
+	public function can_write_orders() {
+		$allowed = $this->can_use_receiver();
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
+		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.WP.Capabilities.Unknown -- capacité déclarée par WooCommerce.
+			return new WP_Error(
+				'wpmvc_forbidden',
+				__( 'Writing orders through the connector requires an administrator account that can manage WooCommerce.', 'wpmove-migration-connector' ),
+				array( 'status' => 403 )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Crée une commande migrée (lot C2) : sans courriel, sans mouvement de stock, à ses
+	 * dates d'origine. 201 créée, 200 déjà présente (même provenance), 409 sans
+	 * WooCommerce, 400 sinon.
+	 */
+	public function handle_write_order( WP_REST_Request $request ) {
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return new WP_Error( 'wpmvc_no_woocommerce', __( 'WooCommerce is not active on this site.', 'wpmove-migration-connector' ), array( 'status' => 409 ) );
+		}
+		$res = WPMVC_Order_Writer::write( (array) $request->get_param( 'order' ) );
+		if ( 'error' === $res['status'] ) {
+			return new WP_Error( 'wpmvc_order_failed', '' !== $res['message'] ? $res['message'] : __( 'The order could not be written.', 'wpmove-migration-connector' ), array( 'status' => 400 ) );
+		}
+		return new WP_REST_Response( $res, 'created' === $res['status'] ? 201 : 200 );
 	}
 
 	/**

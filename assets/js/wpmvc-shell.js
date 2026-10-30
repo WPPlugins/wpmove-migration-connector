@@ -405,6 +405,9 @@
 			if ( $( '#wpmvc_import_customers' ).is( ':checked' ) ) {
 				opts.push( t.customers );
 			}
+			if ( $( '#wpmvc_import_orders' ).is( ':checked' ) ) {
+				opts.push( t.orders );
+			}
 			if ( $( '#wpmvc_delta_mode' ).is( ':checked' ) ) {
 				opts.push( t.sync );
 			}

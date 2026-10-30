@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.28\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.29\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-30T08:21:00+00:00\n"
+"POT-Creation-Date: 2026-10-30T09:48:08+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -659,13 +659,13 @@ msgid "this site removed %s from the content: your account cannot publish unfilt
 msgstr ""
 
 #. translators: %s: list such as "12 Posts, 3 Pages".
-#: includes/class-wpmvc-preflight.php:225
+#: includes/class-wpmvc-preflight.php:230
 #, php-format
 msgid "The file contains %s."
 msgstr ""
 
 #. translators: %d: number of reusable blocks.
-#: includes/class-wpmvc-preflight.php:232
+#: includes/class-wpmvc-preflight.php:237
 #, php-format
 msgid "%d reusable block will be created, and the contents that use it re-linked to it."
 msgid_plural "%d reusable blocks will be created, and the contents that use them re-linked to them."
@@ -673,7 +673,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of contents, 2: example addresses.
-#: includes/class-wpmvc-preflight.php:248
+#: includes/class-wpmvc-preflight.php:253
 #, php-format
 msgid "%1$d item has the same address as content already on this site (%2$s). The import only adds: it will be created again as a duplicate."
 msgid_plural "%1$d items have the same address as content already on this site (%2$s). The import only adds: they will be created again as duplicates."
@@ -681,130 +681,142 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: list of content type slugs.
-#: includes/class-wpmvc-preflight.php:255
+#: includes/class-wpmvc-preflight.php:260
 #, php-format
 msgid "Content type(s) not registered on this site: %s. Their items will be imported as ordinary posts."
 msgstr ""
 
 #. translators: %s: list of taxonomy slugs.
-#: includes/class-wpmvc-preflight.php:262
+#: includes/class-wpmvc-preflight.php:267
 #, php-format
 msgid "Taxonomy not registered on this site: %s. Its terms will not be assigned."
 msgstr ""
 
 #. translators: 1: number of contents, 2: page builder name.
-#: includes/class-wpmvc-preflight.php:271
+#: includes/class-wpmvc-preflight.php:276
 #, php-format
 msgid "%1$d item(s) are built with %2$s, which is not active on this site: the layout will be imported but not displayed until it is."
 msgstr ""
 
 #. translators: 1: number of contents, 2: page builder name.
-#: includes/class-wpmvc-preflight.php:277
+#: includes/class-wpmvc-preflight.php:282
 #, php-format
 msgid "%1$d item(s) are built with %2$s — active here, their layout will be kept."
 msgstr ""
 
-#: includes/class-wpmvc-preflight.php:284
+#: includes/class-wpmvc-preflight.php:289
 msgid "No conflict detected with the content already on this site."
 msgstr ""
 
 #. translators: 1: site title in the file, 2: homepage title in the file.
-#: includes/class-wpmvc-preflight.php:499
+#: includes/class-wpmvc-preflight.php:504
 #, php-format
 msgid "The file also carries the site settings of “%1$s” (homepage: “%2$s”). Tick “Site settings” below to apply them here — off by default."
 msgstr ""
 
 #. translators: %s: site title in the file.
-#: includes/class-wpmvc-preflight.php:501
+#: includes/class-wpmvc-preflight.php:506
 #, php-format
 msgid "The file also carries the site settings of “%s”. Tick “Site settings” below to apply them here — off by default."
 msgstr ""
 
 #. translators: 1: number of navigation menus, 2: number of classic menus.
-#: includes/class-wpmvc-preflight.php:511
+#: includes/class-wpmvc-preflight.php:516
 #, php-format
 msgid "The file also carries %1$d navigation menu(s) and %2$d classic menu(s). Tick “Menus” below to import them — off by default."
 msgstr ""
 
 #. translators: 1: number of widgets, 2: number of widget areas.
-#: includes/class-wpmvc-preflight.php:520
+#: includes/class-wpmvc-preflight.php:525
 #, php-format
 msgid "The file also carries %1$d widget(s) in %2$d widget area(s). Tick “Widgets” below to import them — off by default."
 msgstr ""
 
-#: includes/class-wpmvc-preflight.php:548
+#: includes/class-wpmvc-preflight.php:553
 msgid "Product images and downloadable files are not inside the file: they are used if this site's media library already holds them (same path under uploads/), otherwise they are left out and the import log says so."
 msgstr ""
 
 #. translators: %d: number of authors in the file.
-#: includes/class-wpmvc-preflight.php:564
+#: includes/class-wpmvc-preflight.php:569
 #, php-format
 msgid "The file also carries %d author(s) of its contents. Tick “Keep the authors” below to give each imported item its author — off by default."
 msgstr ""
 
-#: includes/class-wpmvc-preflight.php:595
+#: includes/class-wpmvc-preflight.php:600
 msgid "Authors: the accounts of the target cannot be searched (an administrator account is required there) — contents will stay under the migrating account."
 msgstr ""
 
 #. translators: 1: authors found on the target, 2: authors to create.
-#: includes/class-wpmvc-preflight.php:610
+#: includes/class-wpmvc-preflight.php:615
 #, php-format
 msgid "Authors of the migrated content: %1$d already on the target (matched by email), %2$d to create there — no email is sent to them."
 msgstr ""
 
-#: includes/class-wpmvc-preflight.php:612
+#: includes/class-wpmvc-preflight.php:617
 msgid "Authors of drafts only are matched during the migration."
 msgstr ""
 
 #. translators: %s: names and emails.
-#: includes/class-wpmvc-preflight.php:625
+#: includes/class-wpmvc-preflight.php:630
 #, php-format
 msgid "Administrators of the source who will be created as ADMINISTRATORS of the target: %s."
 msgstr ""
 
 #. translators: %s: names and emails.
-#: includes/class-wpmvc-preflight.php:627
+#: includes/class-wpmvc-preflight.php:632
 #, php-format
 msgid "Administrators of the source who will be created as editors (tick \"Keep the administrator role\" to make them administrators): %s."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:247
+#: includes/class-wpmvc-receiver.php:264
 msgid "Unknown post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:254
+#: includes/class-wpmvc-receiver.php:271
 msgid "This account cannot edit this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:269
+#: includes/class-wpmvc-receiver.php:286
 msgid "Reading or writing meta through the connector requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:352
+#: includes/class-wpmvc-receiver.php:369
 msgid "The pre-migration report requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:394
+#: includes/class-wpmvc-receiver.php:411
 msgid "Writing widgets through the connector requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:421
+#: includes/class-wpmvc-receiver.php:438
 msgid "This widget type does not exist on this site."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:470
+#: includes/class-wpmvc-receiver.php:474
+msgid "Writing orders through the connector requires an administrator account that can manage WooCommerce."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:488
+msgid "WooCommerce is not active on this site."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:492
+msgid "The order could not be written."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:522
 msgid "The parent comment does not belong to this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:495
+#: includes/class-wpmvc-receiver.php:547
 msgid "The comment could not be written."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:585
+#: includes/class-wpmvc-receiver.php:637
 msgid "Authentication required."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:592
+#: includes/class-wpmvc-receiver.php:644
 msgid "This account cannot edit content on this site."
 msgstr ""
 
