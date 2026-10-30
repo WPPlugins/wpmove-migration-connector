@@ -440,6 +440,12 @@
 			if ( $( pre + 'widgets' ).is( ':checked' ) ) {
 				site.push( t.site_widgets );
 			}
+			if ( premium && $( '#wpmvc_site_shop' ).is( ':checked' ) ) {
+				site.push( t.site_shop );
+			}
+			if ( premium && $( '#wpmvc_site_theme' ).is( ':checked' ) ) {
+				site.push( t.site_theme );
+			}
 			if ( site.length ) {
 				html += row( t.site, chips( site ).replace( /wpmvc-chip"/g, 'wpmvc-chip wpmvc-chip--warn"' ) );
 			}

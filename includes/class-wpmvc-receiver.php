@@ -25,7 +25,14 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin', 'widgets.write', 'orders.write' );
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin', 'widgets.write', 'orders.write', 'theme' );
+
+	/**
+	 * Réglages de personnalisation jamais exposés par `/wpmvc/v1/theme` (lot T) : migrés par
+	 * d'autres étapes (logo : réglages du site ; emplacements de menus : menus), propres à ce site
+	 * (ID de la feuille CSS, ID de fichiers) ou internes.
+	 */
+	const THEME_MODS_EXCLUDED = array( 'nav_menu_locations', 'custom_logo', 'custom_css_post_id', 'sidebars_widgets', 'header_image_data', 'background_image_thumb' );
 
 	/**
 	 * Provenance d'un contenu migré : « identité-de-la-source#ID-source », posée sur
@@ -159,6 +166,23 @@ class WPMVC_Receiver {
 						'required' => true,
 						'type'     => 'object',
 					),
+				),
+			)
+		);
+
+		// Réglages du thème classique (lot T, capacité `theme`) : personnalisation et CSS additionnel,
+		// que l'API REST du cœur n'expose pas. GET lit, POST écrit — même thème actif exigé.
+		register_rest_route(
+			self::NAMESPACE_REST,
+			'/theme',
+			array(
+				'methods'             => array( WP_REST_Server::READABLE, WP_REST_Server::CREATABLE ),
+				'callback'            => array( $this, 'handle_theme' ),
+				'permission_callback' => array( $this, 'can_write_widgets' ),
+				'args'                => array(
+					'stylesheet' => array( 'type' => 'string' ),
+					'mods'       => array( 'type' => 'object' ),
+					'css'        => array( 'type' => array( 'string', 'null' ) ),
 				),
 			)
 		);
@@ -457,6 +481,58 @@ class WPMVC_Receiver {
 			return $response->as_error();
 		}
 		return new WP_REST_Response( $response->get_data(), 201 );
+	}
+
+	/**
+	 * Réglages du thème actif (lot T). GET : `{stylesheet, mods, css}` — réglages de
+	 * personnalisation (sans THEME_MODS_EXCLUDED ni objet) et CSS additionnel. POST : les écrit,
+	 * seulement si `stylesheet` est le thème actif ici ; rend `{mods: n, css: bool}`.
+	 */
+	public function handle_theme( WP_REST_Request $request ) {
+		$here = get_stylesheet();
+		if ( 'GET' === $request->get_method() ) {
+			$mods = array();
+			foreach ( (array) get_theme_mods() as $k => $v ) {
+				if ( ! in_array( (string) $k, self::THEME_MODS_EXCLUDED, true ) && ! is_object( $v ) ) {
+					$mods[ (string) $k ] = $v;
+				}
+			}
+			return new WP_REST_Response(
+				array(
+					'stylesheet' => $here,
+					'mods'       => (object) $mods,
+					'css'        => wp_get_custom_css( $here ),
+				),
+				200
+			);
+		}
+		if ( (string) $request->get_param( 'stylesheet' ) !== $here ) {
+			return new WP_Error( 'wpmvc_theme_mismatch', __( 'The active theme of this site is not the one these settings were made for.', 'wpmove-migration-connector' ), array( 'status' => 409 ) );
+		}
+		$written = 0;
+		foreach ( (array) $request->get_param( 'mods' ) as $k => $v ) {
+			$k = sanitize_key( (string) $k );
+			// Tableaux et scalaires seulement : jamais d'objet venu d'ailleurs.
+			if ( '' === $k || in_array( $k, self::THEME_MODS_EXCLUDED, true ) || is_object( $v ) ) {
+				continue;
+			}
+			// Même règle que le cœur pour un contenu : filtré sans `unfiltered_html` (sous-site d'un réseau).
+			set_theme_mod( $k, is_string( $v ) && ! current_user_can( 'unfiltered_html' ) ? wp_kses_post( $v ) : $v );
+			++$written;
+		}
+		$css = $request->get_param( 'css' );
+		$ok  = false;
+		if ( is_string( $css ) && '' !== trim( $css ) ) {
+			$r  = wp_update_custom_css_post( wp_strip_all_tags( $css ), array( 'stylesheet' => $here ) );
+			$ok = ! is_wp_error( $r );
+		}
+		return new WP_REST_Response(
+			array(
+				'mods' => $written,
+				'css'  => $ok,
+			),
+			200
+		);
 	}
 
 	/**

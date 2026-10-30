@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPMove Migration Connector 2.1.29\n"
+"Project-Id-Version: WPMove Migration Connector 2.1.30\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wpmove-migration-connector\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-30T09:48:08+00:00\n"
+"POT-Creation-Date: 2026-10-30T13:24:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wpmove-migration-connector\n"
@@ -768,55 +768,59 @@ msgstr ""
 msgid "Administrators of the source who will be created as editors (tick \"Keep the administrator role\" to make them administrators): %s."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:264
+#: includes/class-wpmvc-receiver.php:288
 msgid "Unknown post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:271
+#: includes/class-wpmvc-receiver.php:295
 msgid "This account cannot edit this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:286
+#: includes/class-wpmvc-receiver.php:310
 msgid "Reading or writing meta through the connector requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:369
+#: includes/class-wpmvc-receiver.php:393
 msgid "The pre-migration report requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:411
+#: includes/class-wpmvc-receiver.php:435
 msgid "Writing widgets through the connector requires an administrator account."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:438
+#: includes/class-wpmvc-receiver.php:462
 msgid "This widget type does not exist on this site."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:474
+#: includes/class-wpmvc-receiver.php:510
+msgid "The active theme of this site is not the one these settings were made for."
+msgstr ""
+
+#: includes/class-wpmvc-receiver.php:550
 msgid "Writing orders through the connector requires an administrator account that can manage WooCommerce."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:488
+#: includes/class-wpmvc-receiver.php:564
 msgid "WooCommerce is not active on this site."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:492
+#: includes/class-wpmvc-receiver.php:568
 msgid "The order could not be written."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:522
+#: includes/class-wpmvc-receiver.php:598
 msgid "The parent comment does not belong to this post."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:547
+#: includes/class-wpmvc-receiver.php:623
 msgid "The comment could not be written."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:637
+#: includes/class-wpmvc-receiver.php:713
 msgid "Authentication required."
 msgstr ""
 
-#: includes/class-wpmvc-receiver.php:644
+#: includes/class-wpmvc-receiver.php:720
 msgid "This account cannot edit content on this site."
 msgstr ""
 
