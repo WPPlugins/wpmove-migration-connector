@@ -77,11 +77,13 @@ class WPMVC_Order_Writer {
 
 		$mute = self::mute_emails();
 		try {
-			$out['coupons']  = self::ensure_coupons( (array) ( $o['coupons'] ?? array() ) );
 			$order           = new WC_Order();
 			$out['customer'] = self::set_customer( $order, $o );
 			self::set_header( $order, $o );
 			$out['unresolved'] = self::add_lines( $order, $o );
+			// Codes promo APRÈS la préparation de la commande : une ligne qui échoue ne laisse
+			// plus de code créé, avec ses compteurs, pour une commande qui n'existe pas.
+			$out['coupons'] = self::ensure_coupons( (array) ( $o['coupons'] ?? array() ) );
 
 			// Statut posé sans transition : aucun crochet de changement de statut.
 			$status = self::status( (string) ( $o['status'] ?? 'pending' ) );
@@ -115,7 +117,9 @@ class WPMVC_Order_Writer {
 			}
 			$out['status'] = 'created';
 			$out['id']     = $id;
-		} catch ( Exception $e ) {
+		} catch ( Throwable $e ) {
+			// Throwable, pas Exception : une erreur de type (donnée inattendue de la source)
+			// rendait un 500 sans message au lieu d'un échec propre (revue du 30/10).
 			$out['message'] = $e->getMessage();
 		} finally {
 			$mute();

@@ -509,15 +509,26 @@ class WPMVC_Receiver {
 		if ( (string) $request->get_param( 'stylesheet' ) !== $here ) {
 			return new WP_Error( 'wpmvc_theme_mismatch', __( 'The active theme of this site is not the one these settings were made for.', 'wpmove-migration-connector' ), array( 'status' => 409 ) );
 		}
-		$written = 0;
+		$written  = 0;
+		$filtered = ! current_user_can( 'unfiltered_html' );
 		foreach ( (array) $request->get_param( 'mods' ) as $k => $v ) {
 			$k = sanitize_key( (string) $k );
 			// Tableaux et scalaires seulement : jamais d'objet venu d'ailleurs.
 			if ( '' === $k || in_array( $k, self::THEME_MODS_EXCLUDED, true ) || is_object( $v ) ) {
 				continue;
 			}
-			// Même règle que le cœur pour un contenu : filtré sans `unfiltered_html` (sous-site d'un réseau).
-			set_theme_mod( $k, is_string( $v ) && ! current_user_can( 'unfiltered_html' ) ? wp_kses_post( $v ) : $v );
+			// Même règle que le cœur pour un contenu : filtré sans `unfiltered_html` (sous-site
+			// d'un réseau). 🔴 Jusque dans les tableaux : une chaîne nichée échappait au filtre
+			// (revue du 30/10) — `map_deep()` parcourt toutes les valeurs.
+			if ( $filtered ) {
+				$v = map_deep(
+					$v,
+					static function ( $s ) {
+						return is_string( $s ) ? wp_kses_post( $s ) : ( is_object( $s ) ? null : $s );
+					}
+				);
+			}
+			set_theme_mod( $k, $v );
 			++$written;
 		}
 		$css = $request->get_param( 'css' );
