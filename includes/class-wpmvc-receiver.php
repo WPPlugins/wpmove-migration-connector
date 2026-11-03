@@ -25,7 +25,9 @@ class WPMVC_Receiver {
 	 * Ce que ce récepteur sait faire. Le client s'en sert pour décider s'il peut
 	 * se passer du repli REST ; la Lite n'annoncera qu'un sous-ensemble.
 	 */
-	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin', 'widgets.write', 'orders.write', 'theme' );
+	// `orders.update` (31/10) : la route des commandes sait aussi rendre une commande déjà migrée
+	// identique à la source (`order.update`), voir WPMVC_Order_Writer::update().
+	const CAPABILITIES = array( 'meta.read', 'meta.write', 'comments.write', 'reviews.write', 'preflight', 'origin', 'widgets.write', 'orders.write', 'orders.update', 'theme' );
 
 	/**
 	 * Réglages de personnalisation jamais exposés par `/wpmvc/v1/theme` (lot T) : migrés par
@@ -567,7 +569,8 @@ class WPMVC_Receiver {
 
 	/**
 	 * Crée une commande migrée (lot C2) : sans courriel, sans mouvement de stock, à ses
-	 * dates d'origine. 201 créée, 200 déjà présente (même provenance), 409 sans
+	 * dates d'origine. 201 créée, 200 déjà présente (même provenance) — `status` du corps :
+	 * `found`, ou avec `order.update` `updated` / `kept` (modifiée ici, laissée) —, 409 sans
 	 * WooCommerce, 400 sinon.
 	 */
 	public function handle_write_order( WP_REST_Request $request ) {

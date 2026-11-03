@@ -40,6 +40,16 @@ class WPMVC_Order_Writer {
 	/** Méta de l'ancien numéro de commande (factures, service client). */
 	const NUMBER_KEY = '_wpmove_source_order_number';
 
+	/**
+	 * Dernière écriture de WPMove sur la commande (horodatage). Posée APRÈS l'enregistrement :
+	 * `save_meta_data()` change lui-même la date de modification (mesuré, HPOS). Une date de
+	 * modification au-delà de cette marque (+ SYNC_MARGIN) = commande modifiée sur ce site.
+	 */
+	const SYNCED_KEY = '_wpmove_synced_at';
+
+	/** Marge de la garde « modifiée ici » : notre propre marque peut décaler la date d'une seconde. */
+	const SYNC_MARGIN = 5;
+
 	/** Champs d'adresse recopiés. */
 	const ADDRESS_FIELDS = array( 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country', 'email', 'phone' );
 
@@ -70,8 +80,20 @@ class WPMVC_Order_Writer {
 
 		$existing = self::find_by_origin( $origin );
 		if ( $existing ) {
-			$out['status'] = 'found';
-			$out['id']     = $existing;
+			$out['id'] = $existing;
+			// Mise à jour (option « mettre à jour ce qui est déjà migré », capacité
+			// `orders.update`) : la commande est rendue identique à la source tant que ce
+			// site n'y a pas touché. Sans l'option : laissée telle quelle.
+			if ( empty( $o['update'] ) ) {
+				$out['status'] = 'found';
+				return $out;
+			}
+			return self::update( $existing, $o, $origin, $out );
+		}
+		// Quota de créations épuisé côté WPMove, mise à jour demandée : les commandes déjà
+		// migrées passent encore, une nouvelle n'est PAS créée (et rien n'est écrit).
+		if ( ! empty( $o['no_create'] ) ) {
+			$out['status'] = 'not_created';
 			return $out;
 		}
 
@@ -105,8 +127,8 @@ class WPMVC_Order_Writer {
 				return $out;
 			}
 
-			self::add_refunds( $order, (array) ( $o['refunds'] ?? array() ) );
-			self::add_notes( $id, (array) ( $o['notes'] ?? array() ) );
+			self::add_refunds( $order, (array) ( $o['refunds'] ?? array() ), $origin );
+			self::add_notes( $id, (array) ( $o['notes'] ?? array() ), $origin );
 			// Droits de téléchargement : ouverts d'habitude au passage en « en cours » ou
 			// « terminée », transition volontairement évitée ici.
 			if ( in_array( $status, array( 'processing', 'completed' ), true ) && function_exists( 'wc_downloadable_product_permissions' ) ) {
@@ -115,6 +137,7 @@ class WPMVC_Order_Writer {
 			if ( function_exists( 'wc_delete_shop_order_transients' ) ) {
 				wc_delete_shop_order_transients( $id );
 			}
+			self::mark_synced( $id );
 			$out['status'] = 'created';
 			$out['id']     = $id;
 		} catch ( Throwable $e ) {
@@ -125,6 +148,184 @@ class WPMVC_Order_Writer {
 			$mute();
 		}
 		return $out;
+	}
+
+	/**
+	 * Rend une commande déjà migrée identique à la source — sauf si ce site l'a modifiée depuis
+	 * la dernière écriture de WPMove (status `kept`, rien n'est écrit). Mêmes garanties que la
+	 * création : totaux recopiés, jamais recalculés ; statut posé SANS transition (ni courriel,
+	 * ni stock, ni note système — mesuré, feature-woo-update.md § 1 ter) ; remboursements et
+	 * notes ajoutés seulement s'ils manquent ; lignes réécrites seulement si elles diffèrent.
+	 *
+	 * @param array $out Réponse en cours (voir write()).
+	 * @return array $out avec status : updated | found (rien à changer) | kept | error, et
+	 *               `changes` : ce qui a été changé (header, customer, lines, status, refunds:N, notes:N).
+	 */
+	private static function update( int $id, array $o, string $origin, array $out ): array {
+		$order = wc_get_order( $id );
+		if ( ! $order ) {
+			$out['message'] = 'order_not_loadable';
+			return $out;
+		}
+		// Garde : modifiée sur CE site depuis notre dernière écriture → laissée telle quelle.
+		// Une commande migrée avant cette marque n'en a pas : traitée comme non modifiée
+		// (décision du 31/10 — la fonction commandes n'avait qu'un jour).
+		$mark     = (int) $order->get_meta( self::SYNCED_KEY );
+		$modified = $order->get_date_modified() ? $order->get_date_modified()->getTimestamp() : 0;
+		if ( $mark && $modified > $mark + self::SYNC_MARGIN ) {
+			$out['status'] = 'kept';
+			return $out;
+		}
+
+		$changes = array();
+		$mute    = self::mute_emails();
+		try {
+			if ( ! $order->get_customer_id() && 'linked' === self::set_customer( $order, $o ) ) {
+				$changes[] = 'customer';
+			}
+			// Relevé avant / après, pas get_changes() : WooCommerce compare les dates en
+			// objets, une date reposée à l'identique compterait comme un changement.
+			$before = self::header_snapshot( $order );
+			self::set_header( $order, $o );
+			if ( self::header_snapshot( $order ) !== $before ) {
+				$changes[] = 'header';
+			}
+			if ( self::lines_signature_of_order( $order ) !== self::lines_signature( $o ) ) {
+				foreach ( array( 'line_item', 'shipping', 'fee', 'coupon', 'tax' ) as $type ) {
+					foreach ( array_keys( $order->get_items( $type ) ) as $item_id ) {
+						$order->remove_item( $item_id );
+					}
+				}
+				$out['unresolved'] = self::add_lines( $order, $o );
+				$out['coupons']    = self::ensure_coupons( (array) ( $o['coupons'] ?? array() ) );
+				$changes[]         = 'lines';
+			}
+			$status = self::status( (string) ( $o['status'] ?? 'pending' ) );
+			if ( $order->get_status() !== $status ) {
+				// set_status() normal (enregistré), puis la transition en attente effacée :
+				// save() n'appelle alors aucun crochet de changement de statut. L'astuce de la
+				// création (set_object_read) ne vaut PAS ici : le statut ne serait pas enregistré.
+				$order->set_status( $status );
+				self::drop_status_transition( $order );
+				// set_status() pose lui-même « payée le » / « terminée le » à MAINTENANT au
+				// passage en payé / terminé (mesuré) : les dates de la source sont reposées après.
+				$order->set_date_paid( self::ts( $o['date_paid_gmt'] ?? '' ) );
+				$order->set_date_completed( self::ts( $o['date_completed_gmt'] ?? '' ) );
+				$changes[] = 'status';
+			}
+			if ( $changes ) {
+				$order->save();
+			}
+			$refunds = self::add_refunds( $order, (array) ( $o['refunds'] ?? array() ), $origin, true );
+			if ( $refunds ) {
+				$changes[] = 'refunds:' . $refunds;
+			}
+			$notes = self::add_notes( $id, (array) ( $o['notes'] ?? array() ), $origin, true );
+			if ( $notes ) {
+				$changes[] = 'notes:' . $notes;
+			}
+			if ( in_array( 'status', $changes, true ) && in_array( $status, array( 'processing', 'completed' ), true ) && function_exists( 'wc_downloadable_product_permissions' ) ) {
+				wc_downloadable_product_permissions( $id, true );
+			}
+			if ( $changes && function_exists( 'wc_delete_shop_order_transients' ) ) {
+				wc_delete_shop_order_transients( $id );
+			}
+			// Marque posée à chaque passage (même sans changement) : une commande migrée avant
+			// la marque en reçoit une, et une modification ultérieure de ce site se verra.
+			self::mark_synced( $id );
+			$out['status']  = $changes ? 'updated' : 'found';
+			$out['changes'] = $changes;
+		} catch ( Throwable $e ) {
+			$out['status']  = 'error';
+			$out['message'] = $e->getMessage();
+		} finally {
+			$mute();
+		}
+		return $out;
+	}
+
+	/** Valeurs d'en-tête comparables (scalaires), pour savoir si set_header() a changé quelque chose. */
+	private static function header_snapshot( WC_Order $order ): string {
+		$ts   = static fn( $d ) => $d ? (int) $d->getTimestamp() : 0;
+		$snap = array(
+			$order->get_address( 'billing' ),
+			$order->get_address( 'shipping' ),
+			$order->get_currency(),
+			$order->get_prices_include_tax(),
+			$order->get_payment_method(),
+			$order->get_payment_method_title(),
+			$order->get_transaction_id(),
+			$order->get_customer_note(),
+			$ts( $order->get_date_created() ),
+			$ts( $order->get_date_paid() ),
+			$ts( $order->get_date_completed() ),
+		);
+		foreach ( array( 'discount_total', 'discount_tax', 'shipping_total', 'shipping_tax', 'cart_tax', 'total' ) as $k ) {
+			$snap[] = self::num( $order->{'get_' . $k}() );
+		}
+		return (string) wp_json_encode( $snap );
+	}
+
+	/** Efface la transition de statut en attente (propriété protégée de WC_Order). */
+	private static function drop_status_transition( WC_Order $order ): void {
+		$prop = new ReflectionProperty( WC_Order::class, 'status_transition' );
+		$prop->setAccessible( true );
+		$prop->setValue( $order, false );
+	}
+
+	/** Pose la marque de dernière écriture APRÈS l'enregistrement (voir SYNCED_KEY). */
+	private static function mark_synced( int $id ): void {
+		$order = wc_get_order( $id );
+		if ( $order ) {
+			$order->update_meta_data( self::SYNCED_KEY, (string) time() );
+			$order->save_meta_data();
+		}
+	}
+
+	/** Empreinte des lignes de la source (forme portable), pour savoir s'il faut les réécrire. */
+	private static function lines_signature( array $o ): string {
+		$rows = array();
+		foreach ( (array) ( $o['line_items'] ?? array() ) as $l ) {
+			$rows[] = array( 'p', sanitize_text_field( (string) ( $l['name'] ?? '' ) ), self::num( $l['quantity'] ?? 1 ), self::num( $l['subtotal'] ?? 0 ), self::num( $l['total'] ?? 0 ), self::num( $l['total_tax'] ?? 0 ) );
+		}
+		foreach ( (array) ( $o['shipping_lines'] ?? array() ) as $l ) {
+			$rows[] = array( 's', sanitize_text_field( (string) ( $l['method_title'] ?? '' ) ), self::num( $l['total'] ?? 0 ) );
+		}
+		foreach ( (array) ( $o['fee_lines'] ?? array() ) as $l ) {
+			$rows[] = array( 'f', sanitize_text_field( (string) ( $l['name'] ?? '' ) ), self::num( $l['total'] ?? 0 ) );
+		}
+		foreach ( (array) ( $o['coupon_lines'] ?? array() ) as $l ) {
+			$rows[] = array( 'c', wc_format_coupon_code( (string) ( $l['code'] ?? '' ) ), self::num( $l['discount'] ?? 0 ) );
+		}
+		return self::signature( $rows );
+	}
+
+	/** Même empreinte, lue sur la commande de CE site. */
+	private static function lines_signature_of_order( WC_Order $order ): string {
+		$rows = array();
+		foreach ( $order->get_items( 'line_item' ) as $i ) {
+			$rows[] = array( 'p', $i->get_name(), self::num( $i->get_quantity() ), self::num( $i->get_subtotal() ), self::num( $i->get_total() ), self::num( $i->get_total_tax() ) );
+		}
+		foreach ( $order->get_items( 'shipping' ) as $i ) {
+			$rows[] = array( 's', $i->get_method_title(), self::num( $i->get_total() ) );
+		}
+		foreach ( $order->get_items( 'fee' ) as $i ) {
+			$rows[] = array( 'f', $i->get_name(), self::num( $i->get_total() ) );
+		}
+		foreach ( $order->get_items( 'coupon' ) as $i ) {
+			$rows[] = array( 'c', $i->get_code(), self::num( $i->get_discount() ) );
+		}
+		return self::signature( $rows );
+	}
+
+	private static function num( $v ): string {
+		return number_format( (float) $v, 4, '.', '' );
+	}
+
+	private static function signature( array $rows ): string {
+		$rows = array_map( 'wp_json_encode', $rows );
+		sort( $rows );
+		return md5( implode( "\n", $rows ) );
 	}
 
 	/** Commande de CE site portant cette provenance, 0 sinon (corbeille exclue). */
@@ -415,11 +616,31 @@ class WPMVC_Order_Writer {
 		return $out;
 	}
 
-	/** Remboursements à leur date, montant seul, sans passerelle ni remise en stock. */
-	private static function add_refunds( WC_Order $order, array $refunds ): void {
+	/**
+	 * Remboursements à leur date, montant seul, sans passerelle ni remise en stock. Chacun
+	 * porte sa provenance (`<commande>/r<id source>`) ; en mise à jour ($only_missing), un
+	 * remboursement déjà là — même provenance, ou à défaut même montant à la même seconde
+	 * (écrits avant la provenance) — n'est pas recréé.
+	 *
+	 * @return int Remboursements créés.
+	 */
+	private static function add_refunds( WC_Order $order, array $refunds, string $origin, bool $only_missing = false ): int {
+		$have = array();
+		if ( $only_missing ) {
+			foreach ( $order->get_refunds() as $existing ) {
+				$have[] = (string) $existing->get_meta( WPMVC_Receiver::ORIGIN_KEY );
+				$have[] = self::num( $existing->get_amount() ) . '@' . ( $existing->get_date_created() ? $existing->get_date_created()->getTimestamp() : 0 );
+			}
+		}
+		$created = 0;
 		foreach ( $refunds as $r ) {
 			$amount = abs( (float) ( $r['amount'] ?? 0 ) );
 			if ( $amount <= 0 ) {
+				continue;
+			}
+			$key  = ! empty( $r['id'] ) ? $origin . '/r' . (int) $r['id'] : '';
+			$when = self::ts( $r['date_gmt'] ?? '' ) ?? time();
+			if ( $only_missing && ( ( '' !== $key && in_array( $key, $have, true ) ) || in_array( self::num( $amount ) . '@' . $when, $have, true ) ) ) {
 				continue;
 			}
 			$refund = new WC_Order_Refund();
@@ -430,19 +651,44 @@ class WPMVC_Order_Writer {
 			$refund->set_reason( sanitize_text_field( (string) ( $r['reason'] ?? '' ) ) );
 			$refund->set_refunded_by( 0 );
 			$refund->set_refunded_payment( false );
-			$refund->set_date_created( self::ts( $r['date_gmt'] ?? '' ) ?? time() );
+			$refund->set_date_created( $when );
+			if ( '' !== $key ) {
+				$refund->update_meta_data( WPMVC_Receiver::ORIGIN_KEY, $key );
+			}
 			$refund->save();
+			++$created;
 		}
+		return $created;
 	}
 
-	/** Notes réelles (jamais les notes système de la source), à leur date. */
-	private static function add_notes( int $order_id, array $notes ): void {
+	/**
+	 * Notes réelles (jamais les notes système de la source), à leur date. Provenance
+	 * `<commande>/n<id source>` en méta de commentaire ; en mise à jour ($only_missing), une
+	 * note déjà là — même provenance, ou à défaut même texte à la même seconde — est sautée.
+	 *
+	 * @return int Notes ajoutées.
+	 */
+	private static function add_notes( int $order_id, array $notes, string $origin, bool $only_missing = false ): int {
+		$have = array();
+		if ( $only_missing ) {
+			// wc_get_order_notes(), pas get_comments() : WooCommerce retire ses notes des
+			// requêtes de commentaires ordinaires.
+			foreach ( wc_get_order_notes( array( 'order_id' => $order_id ) ) as $c ) {
+				$have[] = (string) get_comment_meta( (int) $c->id, WPMVC_Receiver::ORIGIN_KEY, true );
+				$have[] = md5( trim( wp_strip_all_tags( (string) $c->content ) ) ) . '@' . ( $c->date_created ? gmdate( 'Y-m-d H:i:s', $c->date_created->getTimestamp() ) : '' );
+			}
+		}
+		$added = 0;
 		foreach ( $notes as $n ) {
 			$text = trim( (string) ( $n['note'] ?? '' ) );
 			if ( '' === $text ) {
 				continue;
 			}
 			$gmt = gmdate( 'Y-m-d H:i:s', self::ts( $n['date_gmt'] ?? '' ) ?? time() );
+			$key = ! empty( $n['id'] ) ? $origin . '/n' . (int) $n['id'] : '';
+			if ( $only_missing && ( ( '' !== $key && in_array( $key, $have, true ) ) || in_array( md5( trim( wp_strip_all_tags( wp_kses_post( $text ) ) ) ) . '@' . $gmt, $have, true ) ) ) {
+				continue;
+			}
 			$by  = sanitize_text_field( (string) ( $n['author'] ?? '' ) );
 			$cid = wp_insert_comment(
 				array(
@@ -462,6 +708,13 @@ class WPMVC_Order_Writer {
 			if ( $cid && ! empty( $n['customer_note'] ) ) {
 				add_comment_meta( (int) $cid, 'is_customer_note', 1 );
 			}
+			if ( $cid && '' !== $key ) {
+				add_comment_meta( (int) $cid, WPMVC_Receiver::ORIGIN_KEY, $key );
+			}
+			if ( $cid ) {
+				++$added;
+			}
 		}
+		return $added;
 	}
 }

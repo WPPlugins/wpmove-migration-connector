@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.31
+Stable tag: 2.1.32
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,10 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.32 =
+* New: the connector can update a WooCommerce order already migrated by WPMove, for its "Update customers and orders already migrated" option — the order is made identical to the source (status, dates, lines, totals, refunds and notes added since), still without any email, stock change or coupon counter change. An order changed on this site since its migration is left as it is.
+* Improved: refunds and notes of migrated orders now remember where they came from, so they are never added twice.
 
 = 2.1.31 =
 * Fix: Customizer settings received as arrays are now filtered like single values for accounts without the “unfiltered HTML” right (network sub-sites).
