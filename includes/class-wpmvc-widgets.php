@@ -208,7 +208,7 @@ class WPMVC_Widgets {
 			return $this->counts;
 		}
 		if ( $plan['block_theme'] ) {
-			$this->fail( 'Widgets', 'the target’s theme has no widget area (block theme): nothing copied' );
+			$this->fail( 'Widgets', 'the target’s theme has no widget area (block themes, and some classic themes such as Hello Elementor, have none): nothing copied' );
 			return $this->counts;
 		}
 		foreach ( $plan['zones'] as $zone ) {
@@ -578,7 +578,7 @@ class WPMVC_Widgets {
 			return;
 		}
 		if ( $plan['block_theme'] ) {
-			$add( 'warn', __( 'Widgets will be skipped: the target’s theme has no widget area (block theme).', 'wpmove-migration-connector' ) );
+			$add( 'warn', __( 'Widgets will be skipped: the target’s theme has no widget area (block themes, and some classic themes such as Hello Elementor, have none).', 'wpmove-migration-connector' ) );
 			return;
 		}
 		foreach ( $plan['zones'] as $zone ) {

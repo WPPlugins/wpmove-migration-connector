@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.32
+Stable tag: 2.1.33
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.33 =
+* Tweak: when the target’s theme has no widget area, the analysis and the log no longer call it a block theme — some classic themes, such as Hello Elementor, have none either.
 
 = 2.1.32 =
 * New: the connector can update a WooCommerce order already migrated by WPMove, for its "Update customers and orders already migrated" option — the order is made identical to the source (status, dates, lines, totals, refunds and notes added since), still without any email, stock change or coupon counter change. An order changed on this site since its migration is left as it is.
