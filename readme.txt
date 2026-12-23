@@ -4,7 +4,7 @@ Tags: migration, migrate, export, import, content
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 2.1.33
+Stable tag: 2.1.34
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,9 @@ It does expose an authenticated endpoint under `/wp-json/wpmvc/v1/` so that anot
 2. Import from file: upload a previously exported file and add its posts. Nothing is overwritten.
 
 == Changelog ==
+
+= 2.1.34 =
+* Fix: backslashes in migrated comments, reviews, order notes and term names or descriptions are kept.
 
 = 2.1.33 =
 * Tweak: when the target’s theme has no widget area, the analysis and the log no longer call it a block theme — some classic themes, such as Hello Elementor, have none either.

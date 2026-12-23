@@ -685,26 +685,29 @@ class WPMVC_Receiver {
 		}
 
 		$id = wp_insert_comment(
-			array(
-				'comment_post_ID'      => (int) ( $comment['post'] ?? 0 ),
-				'comment_content'      => $content,
-				'comment_author'       => sanitize_text_field( (string) ( $comment['author_name'] ?? '' ) ),
-				'comment_author_email' => sanitize_email( (string) ( $comment['author_email'] ?? '' ) ),
-				'comment_author_url'   => esc_url_raw( (string) ( $comment['author_url'] ?? '' ) ),
-				'comment_parent'       => (int) ( $comment['parent'] ?? 0 ),
-				'comment_date'         => $local,
-				'comment_date_gmt'     => '' !== $gmt ? $gmt : get_gmt_from_date( $local ),
-				'comment_approved'     => 'hold' === ( $comment['status'] ?? 'approved' ) ? 0 : 1,
-				'user_id'              => 0,
-				'comment_type'         => $review ? 'review' : 'comment',
-				'comment_meta'         => $review
-					? array_filter(
-						array(
-							'rating'   => max( 0, min( 5, (int) ( $comment['rating'] ?? 0 ) ) ),
-							'verified' => empty( $comment['verified'] ) ? 0 : 1,
+			// wp_insert_comment() retire un niveau d'antislashs : « C:\dossier » les perdait.
+			wp_slash(
+                array(
+					'comment_post_ID'      => (int) ( $comment['post'] ?? 0 ),
+					'comment_content'      => $content,
+					'comment_author'       => sanitize_text_field( (string) ( $comment['author_name'] ?? '' ) ),
+					'comment_author_email' => sanitize_email( (string) ( $comment['author_email'] ?? '' ) ),
+					'comment_author_url'   => esc_url_raw( (string) ( $comment['author_url'] ?? '' ) ),
+					'comment_parent'       => (int) ( $comment['parent'] ?? 0 ),
+					'comment_date'         => $local,
+					'comment_date_gmt'     => '' !== $gmt ? $gmt : get_gmt_from_date( $local ),
+					'comment_approved'     => 'hold' === ( $comment['status'] ?? 'approved' ) ? 0 : 1,
+					'user_id'              => 0,
+					'comment_type'         => $review ? 'review' : 'comment',
+					'comment_meta'         => $review
+						? array_filter(
+							array(
+								'rating'   => max( 0, min( 5, (int) ( $comment['rating'] ?? 0 ) ) ),
+								'verified' => empty( $comment['verified'] ) ? 0 : 1,
+							)
 						)
-					)
-					: array(),
+						: array(),
+                )
 			)
 		);
 

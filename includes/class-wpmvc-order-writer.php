@@ -693,10 +693,10 @@ class WPMVC_Order_Writer {
 			$cid = wp_insert_comment(
 				array(
 					'comment_post_ID'      => $order_id,
-					'comment_author'       => '' !== $by ? $by : 'WooCommerce',
+					'comment_author'       => '' !== $by ? wp_slash( $by ) : 'WooCommerce',
 					'comment_author_email' => '',
 					'comment_author_url'   => '',
-					'comment_content'      => wp_kses_post( $text ),
+					'comment_content'      => wp_slash( wp_kses_post( $text ) ),
 					'comment_agent'        => 'WooCommerce',
 					'comment_type'         => 'order_note',
 					'comment_parent'       => 0,

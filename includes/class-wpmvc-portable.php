@@ -900,11 +900,11 @@ class WPMVC_Portable {
 			}
 
 			$result = wp_insert_term(
-				$name,
+				wp_slash( $name ),
 				$taxonomy,
 				array(
 					'slug'        => $slug,
-					'description' => sanitize_text_field( $entry['description'] ?? '' ),
+					'description' => wp_slash( sanitize_text_field( $entry['description'] ?? '' ) ),
 				)
 			);
 			if ( ! is_wp_error( $result ) ) {
